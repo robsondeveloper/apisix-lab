@@ -1,7 +1,13 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { GatewayApi } from '../../../core/api/gateway-api';
-import { Balanceamento, ChaveHash, PedidoBalanceamento, Rajada, TipoBalanceamento } from '../../../core/api/modelos';
+import {
+  Balanceamento,
+  ChaveHash,
+  PedidoBalanceamento,
+  Rajada,
+  TipoBalanceamento,
+} from '../../../core/api/modelos';
 import { mensagemDeErro } from '../../../core/util/erros';
 import { marcadoDe, numeroDe, valorDe } from '../../../core/util/eventos-dom';
 import { BotaoCopiar } from '../../../shared/ui/botao-copiar/botao-copiar';
@@ -68,12 +74,14 @@ export class BalanceamentoPage {
     {
       endpoint: 'PATCH /apisix/admin/upstreams/lab-whoami',
       cli: 'curl -s -X PATCH -H "X-API-KEY: $APISIX_ADMIN_KEY" http://localhost:39180/apisix/admin/upstreams/lab-whoami -d \'{"nodes":{"whoami-v1:80":3,"whoami-v2:80":1}}\'',
-      descricao: 'Muda só os campos enviados: tipo, nós e pesos, chave do hash, checks (null remove).',
+      descricao:
+        'Muda só os campos enviados: tipo, nós e pesos, chave do hash, checks (null remove).',
     },
     {
       endpoint: 'GET /v1/healthcheck/upstreams/lab-whoami (Control API)',
       cli: 'docker run --rm --network apisix-lab_default curlimages/curl:8.17.0 -s http://apisix:9090/v1/healthcheck/upstreams/lab-whoami',
-      descricao: 'Estado de cada nó segundo o checker (healthy, unhealthy, mostly_*) e os contadores.',
+      descricao:
+        'Estado de cada nó segundo o checker (healthy, unhealthy, mostly_*) e os contadores.',
     },
     {
       endpoint: 'GET /whoami/ × 20 (gateway)',
@@ -97,7 +105,10 @@ export class BalanceamentoPage {
     });
   }
 
-  protected campo<K extends keyof PedidoBalanceamento>(chave: K, valor: PedidoBalanceamento[K]): void {
+  protected campo<K extends keyof PedidoBalanceamento>(
+    chave: K,
+    valor: PedidoBalanceamento[K],
+  ): void {
     this.form.update((f) => ({ ...f, [chave]: valor }));
   }
 
@@ -105,7 +116,9 @@ export class BalanceamentoPage {
     return this.executar(async () => {
       const r = await firstValueFrom(this.api.configurar(this.form()));
       this.estado.set(r.dados);
-      this.aviso.set(`Upstream lab-whoami: ${r.dados.tipo}, pesos v1 ${this.form().pesoV1} e v2 ${this.form().pesoV2}.`);
+      this.aviso.set(
+        `Upstream lab-whoami: ${r.dados.tipo}, pesos v1 ${this.form().pesoV1} e v2 ${this.form().pesoV2}.`,
+      );
     });
   }
 

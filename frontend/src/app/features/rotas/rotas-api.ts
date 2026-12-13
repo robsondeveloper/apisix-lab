@@ -1,6 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
-import { Json, PedidoRota, PedidoServico, Recursos, Remocao, Resultado, RotaGravada } from '../../core/api/modelos';
+import {
+  Json,
+  PedidoRota,
+  PedidoServico,
+  Recursos,
+  Remocao,
+  Resultado,
+  RotaGravada,
+} from '../../core/api/modelos';
 
 @Service()
 export class RotasApi {

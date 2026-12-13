@@ -1,8 +1,13 @@
-<app-pagina-cabecalho tipo="rota" caminho="/apisix/admin/routes" titulo="Rotas, serviços e upstreams">
+<app-pagina-cabecalho
+  tipo="rota"
+  caminho="/apisix/admin/routes"
+  titulo="Rotas, serviços e upstreams"
+>
   <p>
-    Uma <strong>rota</strong> casa método, caminho (<code>uri</code>) e, opcionalmente, host, e manda a requisição
-    a um <strong>upstream</strong> (os nós) direto ou por um <strong>serviço</strong>, que agrupa upstream e plugins
-    para várias rotas. Cada objeto é um JSON gravado pela Admin API numa chave do etcd.
+    Uma <strong>rota</strong> casa método, caminho (<code>uri</code>) e, opcionalmente, host, e
+    manda a requisição a um <strong>upstream</strong> (os nós) direto ou por um
+    <strong>serviço</strong>, que agrupa upstream e plugins para várias rotas. Cada objeto é um JSON
+    gravado pela Admin API numa chave do etcd.
   </p>
 </app-pagina-cabecalho>
 
@@ -11,14 +16,21 @@
     <div class="callout">
       <strong>Experimente</strong>
       <ol>
-        <li>Grave a rota <code>lab-produtos</code> (<code>GET /produtos/*</code> → httpbin) e teste.</li>
-        <li>Mude o <code>uri</code> para <code>/catalogo/*</code>, grave e teste de novo, imediatamente, sem reload.</li>
+        <li>
+          Grave a rota <code>lab-produtos</code> (<code>GET /produtos/*</code> → httpbin) e teste.
+        </li>
+        <li>
+          Mude o <code>uri</code> para <code>/catalogo/*</code>, grave e teste de novo,
+          imediatamente, sem reload.
+        </li>
         <li>Compare o JSON enviado, o que a Admin API gravou e a chave lida direto do etcd.</li>
-        <li>Faça uma requisição que não casa com nada: o 404 vem do próprio APISIX, não do upstream.</li>
+        <li>
+          Faça uma requisição que não casa com nada: o 404 vem do próprio APISIX, não do upstream.
+        </li>
       </ol>
       <p class="observe">
-        <strong>Observe:</strong> a <code>mod_revision</code> do etcd sobe a cada gravação: cada mudança é uma escrita
-        versionada que todos os workers recebem pelo watch.
+        <strong>Observe:</strong> a <code>mod_revision</code> do etcd sobe a cada gravação: cada
+        mudança é uma escrita versionada que todos os workers recebem pelo watch.
       </p>
     </div>
 
@@ -33,18 +45,33 @@
         </label>
         <label class="campo">
           <span>uri</span>
-          <input type="text" class="mono" [value]="form().uri" (input)="campo('uri', valorDe($event))" />
+          <input
+            type="text"
+            class="mono"
+            [value]="form().uri"
+            (input)="campo('uri', valorDe($event))"
+          />
         </label>
         <label class="campo">
           <span>Host (opcional)</span>
-          <input type="text" class="mono" placeholder="loja.lab" [value]="form().host" (input)="campo('host', valorDe($event))" />
+          <input
+            type="text"
+            class="mono"
+            placeholder="loja.lab"
+            [value]="form().host"
+            (input)="campo('host', valorDe($event))"
+          />
         </label>
         <fieldset class="campo campo--largo">
           <legend>Métodos (nenhum = todos)</legend>
           <div class="acoes">
             @for (m of metodos; track m) {
               <label class="campo-check">
-                <input type="checkbox" [checked]="form().metodos.includes(m)" (change)="alternarMetodo(m, marcadoDe($event))" />
+                <input
+                  type="checkbox"
+                  [checked]="form().metodos.includes(m)"
+                  (change)="alternarMetodo(m, marcadoDe($event))"
+                />
                 {{ m }}
               </label>
             }
@@ -54,19 +81,39 @@
           <legend>Destino</legend>
           <div class="acoes">
             <label class="campo-check">
-              <input type="radio" name="destino" [checked]="form().destino === 'upstream'" (change)="campo('destino', 'upstream')" />
+              <input
+                type="radio"
+                name="destino"
+                [checked]="form().destino === 'upstream'"
+                (change)="campo('destino', 'upstream')"
+              />
               Upstream
             </label>
-            <select aria-label="Upstream" [value]="form().upstreamId" (change)="campo('upstreamId', valorDe($event))" [disabled]="form().destino !== 'upstream'">
+            <select
+              aria-label="Upstream"
+              [value]="form().upstreamId"
+              (change)="campo('upstreamId', valorDe($event))"
+              [disabled]="form().destino !== 'upstream'"
+            >
               @for (u of recursos()?.upstreams ?? []; track u.id) {
                 <option [value]="u.id" [selected]="u.id === form().upstreamId">{{ u.id }}</option>
               }
             </select>
             <label class="campo-check">
-              <input type="radio" name="destino" [checked]="form().destino === 'servico'" (change)="campo('destino', 'servico')" />
+              <input
+                type="radio"
+                name="destino"
+                [checked]="form().destino === 'servico'"
+                (change)="campo('destino', 'servico')"
+              />
               Serviço
             </label>
-            <select aria-label="Serviço" [value]="form().servicoId" (change)="campo('servicoId', valorDe($event))" [disabled]="form().destino !== 'servico'">
+            <select
+              aria-label="Serviço"
+              [value]="form().servicoId"
+              (change)="campo('servicoId', valorDe($event))"
+              [disabled]="form().destino !== 'servico'"
+            >
               @for (s of recursos()?.servicos ?? []; track s.id) {
                 <option [value]="s.id" [selected]="s.id === form().servicoId">{{ s.id }}</option>
               } @empty {
@@ -77,7 +124,14 @@
         </fieldset>
       </div>
       <div class="acoes acoes--rodape">
-        <button type="button" class="botao botao--primario" (click)="gravar()" [disabled]="ocupado()">Gravar rota</button>
+        <button
+          type="button"
+          class="botao botao--primario"
+          (click)="gravar()"
+          [disabled]="ocupado()"
+        >
+          Gravar rota
+        </button>
         <button type="button" class="botao" (click)="criarServico()" [disabled]="ocupado()">
           {{ servicoCriado() ? 'Recriar' : 'Criar' }} o serviço lab-loja
         </button>
@@ -97,9 +151,13 @@
           <span class="resultado__rotulo">Onde a rota mora</span>
           <dl class="pares">
             <dt>Chave no etcd</dt>
-            <dd><code>{{ g.etcd.chave }}</code></dd>
+            <dd>
+              <code>{{ g.etcd.chave }}</code>
+            </dd>
             <dt>create_revision · mod_revision · version</dt>
-            <dd class="mono">{{ g.etcd.createRevision }} · {{ g.etcd.modRevision }} · {{ g.etcd.versao }}</dd>
+            <dd class="mono">
+              {{ g.etcd.createRevision }} · {{ g.etcd.modRevision }} · {{ g.etcd.versao }}
+            </dd>
             <dt>Revisão do cluster</dt>
             <dd class="mono">{{ g.etcd.revisaoCluster }}</dd>
           </dl>
@@ -128,12 +186,30 @@
         </label>
         <label class="campo campo--largo">
           <span>Caminho</span>
-          <input type="text" class="mono" [value]="caminhoTeste()" (input)="caminhoTeste.set(valorDe($event))" (keydown.enter)="testar()" />
+          <input
+            type="text"
+            class="mono"
+            [value]="caminhoTeste()"
+            (input)="caminhoTeste.set(valorDe($event))"
+            (keydown.enter)="testar()"
+          />
         </label>
       </div>
       <div class="acoes acoes--rodape">
-        <button type="button" class="botao botao--primario" (click)="testar()" [disabled]="ocupado()">Enviar</button>
-        <button type="button" class="botao" (click)="testar('/nada-casa-aqui', 'GET')" [disabled]="ocupado()">
+        <button
+          type="button"
+          class="botao botao--primario"
+          (click)="testar()"
+          [disabled]="ocupado()"
+        >
+          Enviar
+        </button>
+        <button
+          type="button"
+          class="botao"
+          (click)="testar('/nada-casa-aqui', 'GET')"
+          [disabled]="ocupado()"
+        >
           Requisição que não casa com nada
         </button>
       </div>
@@ -152,7 +228,9 @@
       @if (recursos(); as r) {
         <div class="rolagem-x" tabindex="0" role="region" aria-label="Tabela: Cadastrado agora">
           <table class="tabela tabela--compacta">
-            <caption class="sr-only">Rotas</caption>
+            <caption class="sr-only">
+              Rotas
+            </caption>
             <thead>
               <tr>
                 <th scope="col">Rota</th>
@@ -166,14 +244,27 @@
             <tbody>
               @for (rota of r.rotas; track rota.id) {
                 <tr>
-                  <td><code>{{ rota.id }}</code></td>
-                  <td><code>{{ rota.uri }}</code>{{ rota.host ? ' · ' + rota.host : '' }}</td>
+                  <td>
+                    <code>{{ rota.id }}</code>
+                  </td>
+                  <td>
+                    <code>{{ rota.uri }}</code>{{ rota.host ? ' · ' + rota.host : '' }}
+                  </td>
                   <td>{{ rota.metodos.join(', ') || 'todos' }}</td>
-                  <td><code>{{ rota.upstreamId ? 'upstream ' + rota.upstreamId : 'serviço ' + rota.servicoId }}</code></td>
+                  <td>
+                    <code>{{
+                      rota.upstreamId ? 'upstream ' + rota.upstreamId : 'serviço ' + rota.servicoId
+                    }}</code>
+                  </td>
                   <td>{{ rota.plugins.join(', ') || '—' }}</td>
                   <td>
                     @if (!['lab-whoami', 'lab-httpbin'].includes(rota.id)) {
-                      <button type="button" class="botao botao--mini botao--perigo" (click)="apagar(rota.id)" [attr.aria-label]="'Apagar ' + rota.id">
+                      <button
+                        type="button"
+                        class="botao botao--mini botao--perigo"
+                        (click)="apagar(rota.id)"
+                        [attr.aria-label]="'Apagar ' + rota.id"
+                      >
                         Apagar
                       </button>
                     }
@@ -186,13 +277,20 @@
         <h3 class="subtitulo">Upstreams</h3>
         <ul class="chips">
           @for (u of r.upstreams; track u.id) {
-            <li class="chip">{{ u.id }} <span class="fraco">· {{ u.tipo }} · {{ nos(u.nos) }}</span></li>
+            <li class="chip">
+              {{ u.id }} <span class="fraco">· {{ u.tipo }} · {{ nos(u.nos) }}</span>
+            </li>
           }
         </ul>
         <h3 class="subtitulo">Serviços</h3>
         <ul class="chips">
           @for (s of r.servicos; track s.id) {
-            <li class="chip">{{ s.id }} <span class="fraco">· {{ s.upstreamId }} · {{ s.plugins.join(', ') || 'sem plugins' }}</span></li>
+            <li class="chip">
+              {{ s.id }}
+              <span class="fraco"
+                >· {{ s.upstreamId }} · {{ s.plugins.join(', ') || 'sem plugins' }}</span
+              >
+            </li>
           } @empty {
             <li class="fraco">nenhum (crie o lab-loja)</li>
           }
@@ -206,31 +304,34 @@
 
     <h3>Como uma rota casa</h3>
     <p>
-      O APISIX usa uma <em>radix tree</em> sobre o caminho: <code>/produtos/*</code> casa com tudo abaixo de
-      <code>/produtos/</code>. Empates se resolvem por <code>priority</code> e pela rota mais específica. Host e
-      método são filtros extras; <code>vars</code> permite casar por cabeçalho, query ou IP.
+      O APISIX usa uma <em>radix tree</em> sobre o caminho: <code>/produtos/*</code> casa com tudo
+      abaixo de <code>/produtos/</code>. Empates se resolvem por <code>priority</code> e pela rota
+      mais específica. Host e método são filtros extras; <code>vars</code> permite casar por
+      cabeçalho, query ou IP.
     </p>
 
     <h3>Upstream direto ou por serviço</h3>
     <p>
       A rota pode trazer o upstream embutido, apontar um <code>upstream_id</code> ou herdar de um
-      <code>service_id</code>. O serviço é o lugar dos plugins comuns a um grupo de rotas (ex.: autenticação da API
-      inteira); a rota sobrescreve o que precisar.
+      <code>service_id</code>. O serviço é o lugar dos plugins comuns a um grupo de rotas (ex.:
+      autenticação da API inteira); a rota sobrescreve o que precisar.
     </p>
 
     <h3>Reescrita do caminho</h3>
     <p>
-      Sem <code>proxy-rewrite</code>, o upstream recebe o caminho original: <code>/produtos/1</code> vai ao httpbin
-      como <code>/produtos/1</code> e volta 404 <strong>do upstream</strong>. As rotas do lab usam
-      <code>regex_uri</code> para tirar o prefixo.
+      Sem <code>proxy-rewrite</code>, o upstream recebe o caminho original:
+      <code>/produtos/1</code> vai ao httpbin como <code>/produtos/1</code> e volta 404
+      <strong>do upstream</strong>. As rotas do lab usam <code>regex_uri</code> para tirar o
+      prefixo.
     </p>
 
     <app-tabela-endpoints [endpoints]="endpoints" />
 
     <div class="callout callout--cuidado">
       <strong>Cuidado</strong>
-      <code>PUT</code> troca o objeto inteiro: o que não estiver no corpo some (inclusive plugins). Para mudar um campo,
-      use <code>PATCH</code>, que faz merge (e <code>null</code> apaga o campo).
+      <code>PUT</code> troca o objeto inteiro: o que não estiver no corpo some (inclusive plugins).
+      Para mudar um campo, use <code>PATCH</code>, que faz merge (e <code>null</code> apaga o
+      campo).
     </div>
   </aside>
 </div>

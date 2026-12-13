@@ -1,9 +1,9 @@
 <app-pagina-cabecalho tipo="trafego" caminho="/canary/* · traffic-split" titulo="Canary e tráfego">
   <p>
-    A rota <code>lab-canary</code> (<code>/canary/*</code>) aponta para a <strong>v1</strong>. O plugin
-    <code>traffic-split</code> desvia uma fatia para a <strong>v2</strong>, por peso ou por regra; o
-    <strong>blue-green</strong> troca o upstream inteiro; o <code>proxy-mirror</code> manda uma cópia de cada requisição
-    ao backend, que mostra as cópias aqui, ao vivo.
+    A rota <code>lab-canary</code> (<code>/canary/*</code>) aponta para a <strong>v1</strong>. O
+    plugin <code>traffic-split</code> desvia uma fatia para a <strong>v2</strong>, por peso ou por
+    regra; o <strong>blue-green</strong> troca o upstream inteiro; o <code>proxy-mirror</code> manda
+    uma cópia de cada requisição ao backend, que mostra as cópias aqui, ao vivo.
   </p>
 </app-pagina-cabecalho>
 
@@ -13,34 +13,52 @@
       <strong>Experimente</strong>
       <ol>
         <li>Peso 10 na v2 e dispare 50: 45 e 5.</li>
-        <li>Modo cabeçalho: dispare com e sem <code>X-Canary: sim</code>; só quem manda vai à v2.</li>
-        <li>Ligue o espelho e dispare: as cópias chegam ao painel (SSE) e a resposta ao cliente não muda.</li>
+        <li>
+          Modo cabeçalho: dispare com e sem <code>X-Canary: sim</code>; só quem manda vai à v2.
+        </li>
+        <li>
+          Ligue o espelho e dispare: as cópias chegam ao painel (SSE) e a resposta ao cliente não
+          muda.
+        </li>
         <li>Blue-green: troque para a v2 de uma vez e volte.</li>
       </ol>
       <p class="observe">
-        <strong>Observe:</strong> o espelho testa a versão nova com tráfego real sem risco, porque a resposta da cópia é
-        descartada.
+        <strong>Observe:</strong> o espelho testa a versão nova com tráfego real sem risco, porque a
+        resposta da cópia é descartada.
       </p>
     </div>
 
     <section class="painel" aria-labelledby="titulo-canary">
       <div class="painel__topo">
         <h2 class="painel__titulo" id="titulo-canary">Modo de tráfego</h2>
-        <span class="painel__nota">agora: {{ estado()?.modo ?? '…' }}{{ estado()?.espelho ? ' + espelho' : '' }}</span>
+        <span class="painel__nota"
+          >agora: {{ estado()?.modo ?? '…' }}{{ estado()?.espelho ? ' + espelho' : '' }}</span
+        >
       </div>
       <div class="formulario">
         <label class="campo">
           <span>Modo</span>
           <select [value]="form().modo" (change)="campo('modo', modoDe($event))">
             <option value="peso" [selected]="form().modo === 'peso'">peso (traffic-split)</option>
-            <option value="cabecalho" [selected]="form().modo === 'cabecalho'">cabeçalho X-Canary (traffic-split)</option>
-            <option value="blue-green" [selected]="form().modo === 'blue-green'">blue-green (troca o upstream)</option>
+            <option value="cabecalho" [selected]="form().modo === 'cabecalho'">
+              cabeçalho X-Canary (traffic-split)
+            </option>
+            <option value="blue-green" [selected]="form().modo === 'blue-green'">
+              blue-green (troca o upstream)
+            </option>
           </select>
         </label>
         @if (form().modo === 'peso') {
           <label class="campo">
             <span>Peso da v2: {{ form().pesoV2 }}%</span>
-            <input type="range" min="0" max="100" step="5" [value]="form().pesoV2" (input)="campo('pesoV2', numeroDe($event))" />
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="5"
+              [value]="form().pesoV2"
+              (input)="campo('pesoV2', numeroDe($event))"
+            />
           </label>
         }
         @if (form().modo === 'blue-green') {
@@ -48,23 +66,44 @@
             <legend>Upstream ativo</legend>
             <div class="acoes">
               <label class="campo-check">
-                <input type="radio" name="ativo" [checked]="form().upstreamAtivo === 'v1'" (change)="campo('upstreamAtivo', 'v1')" />
+                <input
+                  type="radio"
+                  name="ativo"
+                  [checked]="form().upstreamAtivo === 'v1'"
+                  (change)="campo('upstreamAtivo', 'v1')"
+                />
                 v1 (azul)
               </label>
               <label class="campo-check">
-                <input type="radio" name="ativo" [checked]="form().upstreamAtivo === 'v2'" (change)="campo('upstreamAtivo', 'v2')" />
+                <input
+                  type="radio"
+                  name="ativo"
+                  [checked]="form().upstreamAtivo === 'v2'"
+                  (change)="campo('upstreamAtivo', 'v2')"
+                />
                 v2 (verde)
               </label>
             </div>
           </fieldset>
         }
         <label class="campo-check">
-          <input type="checkbox" [checked]="form().espelho" (change)="campo('espelho', marcadoDe($event))" />
+          <input
+            type="checkbox"
+            [checked]="form().espelho"
+            (change)="campo('espelho', marcadoDe($event))"
+          />
           Espelhar para o backend (proxy-mirror)
         </label>
       </div>
       <div class="acoes acoes--rodape">
-        <button type="button" class="botao botao--primario" (click)="aplicar()" [disabled]="ocupado()">Aplicar</button>
+        <button
+          type="button"
+          class="botao botao--primario"
+          (click)="aplicar()"
+          [disabled]="ocupado()"
+        >
+          Aplicar
+        </button>
       </div>
       <div class="mensagens" aria-live="polite">
         @if (erro(); as mensagem) {
@@ -86,13 +125,30 @@
       <div class="acoes">
         <label class="campo campo--curto">
           <span>Quantas</span>
-          <input type="number" min="1" max="100" [value]="quantidade()" (input)="quantidade.set(numeroDe($event, 50))" />
+          <input
+            type="number"
+            min="1"
+            max="100"
+            [value]="quantidade()"
+            (input)="quantidade.set(numeroDe($event, 50))"
+          />
         </label>
         <label class="campo-check">
-          <input type="checkbox" [checked]="comCabecalho()" (change)="comCabecalho.set(marcadoDe($event))" />
+          <input
+            type="checkbox"
+            [checked]="comCabecalho()"
+            (change)="comCabecalho.set(marcadoDe($event))"
+          />
           com <code>X-Canary: sim</code>
         </label>
-        <button type="button" class="botao botao--primario" (click)="disparar()" [disabled]="ocupado()">Disparar</button>
+        <button
+          type="button"
+          class="botao botao--primario"
+          (click)="disparar()"
+          [disabled]="ocupado()"
+        >
+          Disparar
+        </button>
       </div>
       <div aria-live="polite">
         @if (rajada(); as r) {
@@ -108,7 +164,9 @@
           <span class="badge" [class.badge--ok]="conectado()" [class.badge--perigo]="!conectado()">
             SSE {{ conectado() ? 'conectado' : 'desconectado' }}
           </span>
-          <button type="button" class="botao botao--mini botao--fantasma" (click)="limpar()">Limpar</button>
+          <button type="button" class="botao botao--mini botao--fantasma" (click)="limpar()">
+            Limpar
+          </button>
         </span>
       </div>
       @if (espelhos().length) {
@@ -126,7 +184,9 @@
               @for (e of espelhos(); track $index) {
                 <tr>
                   <td>{{ formatarData(e.momento) }}</td>
-                  <td><code>{{ e.metodo }} {{ e.caminho }}</code></td>
+                  <td>
+                    <code>{{ e.metodo }} {{ e.caminho }}</code>
+                  </td>
                   <td class="mono">{{ e.cabecalhos['x-request-id'] ?? '—' }}</td>
                   <td>{{ e.cabecalhos['x-canary'] ?? '—' }}</td>
                 </tr>
@@ -145,21 +205,25 @@
 
     <h3>Canary</h3>
     <p>
-      Lançar a versão nova para uma fatia pequena, observar erros e latência, e aumentar aos poucos. Com pesos, o
-      <code>traffic-split</code> é determinístico (rodízio ponderado), não sorteio: 50 requisições a 10% dão exatamente 5.
+      Lançar a versão nova para uma fatia pequena, observar erros e latência, e aumentar aos poucos.
+      Com pesos, o
+      <code>traffic-split</code> é determinístico (rodízio ponderado), não sorteio: 50 requisições a
+      10% dão exatamente 5.
     </p>
 
     <h3>Por regra</h3>
     <p>
-      <code>match.vars</code> usa as variáveis do NGINX: cabeçalhos viram <code>http_*</code> (minúsculas, hífen vira
-      sublinhado), query string vira <code>arg_*</code>, cookies <code>cookie_*</code>. Útil para liberar a v2 para quem
-      testa, para um cliente piloto ou um país.
+      <code>match.vars</code> usa as variáveis do NGINX: cabeçalhos viram
+      <code>http_*</code> (minúsculas, hífen vira sublinhado), query string vira <code>arg_*</code>,
+      cookies <code>cookie_*</code>. Útil para liberar a v2 para quem testa, para um cliente piloto
+      ou um país.
     </p>
 
     <h3>Blue-green e espelho</h3>
     <p>
-      O blue-green troca tudo de uma vez, com volta instantânea (é só outro PUT). O espelho manda uma cópia e descarta a
-      resposta: a v2 recebe tráfego real sem afetar ninguém. Cuidado com efeitos colaterais: uma cópia de um
+      O blue-green troca tudo de uma vez, com volta instantânea (é só outro PUT). O espelho manda
+      uma cópia e descarta a resposta: a v2 recebe tráfego real sem afetar ninguém. Cuidado com
+      efeitos colaterais: uma cópia de um
       <code>POST</code> cria o pedido duas vezes se a v2 grava no mesmo banco.
     </p>
 
@@ -167,8 +231,8 @@
 
     <div class="callout callout--cuidado">
       <strong>Cuidado</strong>
-      A cópia espelhada carrega os mesmos cabeçalhos da original, inclusive <code>Authorization</code> e cookies. Espelhe só
-      para destinos que você controla.
+      A cópia espelhada carrega os mesmos cabeçalhos da original, inclusive
+      <code>Authorization</code> e cookies. Espelhe só para destinos que você controla.
     </div>
   </aside>
 </div>

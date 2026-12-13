@@ -2,7 +2,13 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { EventosReceptor } from '../../../core/api/eventos-receptor';
 import { GatewayApi } from '../../../core/api/gateway-api';
-import { EspelhoRecebido, EstadoCanary, ModoCanary, PedidoCanary, Rajada } from '../../../core/api/modelos';
+import {
+  EspelhoRecebido,
+  EstadoCanary,
+  ModoCanary,
+  PedidoCanary,
+  Rajada,
+} from '../../../core/api/modelos';
 import { mensagemDeErro } from '../../../core/util/erros';
 import { marcadoDe, numeroDe, valorDe } from '../../../core/util/eventos-dom';
 import { formatarData } from '../../../core/util/formatos';
@@ -13,7 +19,10 @@ import { VisorJson } from '../../../shared/ui/visor-json/visor-json';
 import { CanaryApi } from '../canary-api';
 
 /** Junta as cópias do SSE com as lidas do backend, sem repetir (mesmo momento + caminho), mais recentes primeiro. */
-export function juntarEspelhos(aoVivo: readonly EspelhoRecebido[], lidos: readonly EspelhoRecebido[]): EspelhoRecebido[] {
+export function juntarEspelhos(
+  aoVivo: readonly EspelhoRecebido[],
+  lidos: readonly EspelhoRecebido[],
+): EspelhoRecebido[] {
   const vistos = new Set<string>();
   const todos: EspelhoRecebido[] = [];
   for (const e of [...aoVivo, ...lidos]) {
@@ -37,7 +46,12 @@ export class CanaryPage {
   private readonly eventos = inject(EventosReceptor);
 
   protected readonly estado = signal<EstadoCanary | null>(null);
-  protected readonly form = signal<PedidoCanary>({ modo: 'peso', pesoV2: 10, upstreamAtivo: 'v1', espelho: false });
+  protected readonly form = signal<PedidoCanary>({
+    modo: 'peso',
+    pesoV2: 10,
+    upstreamAtivo: 'v1',
+    espelho: false,
+  });
   protected readonly comCabecalho = signal(false);
   protected readonly quantidade = signal(50);
   protected readonly rajada = signal<Rajada | null>(null);
@@ -47,7 +61,9 @@ export class CanaryPage {
   protected readonly aviso = signal<string | null>(null);
   protected readonly conectado = this.eventos.conectado;
 
-  protected readonly espelhos = computed(() => juntarEspelhos(this.eventos.espelhos(), this.lidos()).slice(0, 30));
+  protected readonly espelhos = computed(() =>
+    juntarEspelhos(this.eventos.espelhos(), this.lidos()).slice(0, 30),
+  );
 
   protected readonly valorDe = valorDe;
   protected readonly numeroDe = numeroDe;
@@ -68,12 +84,14 @@ export class CanaryPage {
     {
       endpoint: 'proxy-mirror',
       cli: 'curl -sN http://localhost:28480/v1/receptor/eventos',
-      descricao: 'Cópia de cada requisição para http://backend:28480/v1/receptor/espelho; a resposta da cópia é descartada.',
+      descricao:
+        'Cópia de cada requisição para http://backend:28480/v1/receptor/espelho; a resposta da cópia é descartada.',
     },
     {
       endpoint: 'PUT /apisix/admin/routes/lab-canary',
       cli: 'curl -s -H "X-API-KEY: $APISIX_ADMIN_KEY" http://localhost:39180/apisix/admin/routes/lab-canary | jq .value.plugins',
-      descricao: 'Blue-green: o upstream_id da rota troca de lab-whoami-v1 para lab-whoami-v2 de uma vez.',
+      descricao:
+        'Blue-green: o upstream_id da rota troca de lab-whoami-v1 para lab-whoami-v2 de uma vez.',
     },
   ];
 
@@ -85,11 +103,18 @@ export class CanaryPage {
     this.api.estado().subscribe({
       next: (r) => {
         this.estado.set(r.dados);
-        this.form.set({ modo: r.dados.modo, pesoV2: r.dados.pesoV2, upstreamAtivo: r.dados.upstreamAtivo, espelho: r.dados.espelho });
+        this.form.set({
+          modo: r.dados.modo,
+          pesoV2: r.dados.pesoV2,
+          upstreamAtivo: r.dados.upstreamAtivo,
+          espelho: r.dados.espelho,
+        });
       },
       error: (e) => this.erro.set(mensagemDeErro(e)),
     });
-    this.api.recebidos().subscribe({ next: (r) => this.lidos.set(r.dados.espelhos), error: () => undefined });
+    this.api
+      .recebidos()
+      .subscribe({ next: (r) => this.lidos.set(r.dados.espelhos), error: () => undefined });
   }
 
   protected campo<K extends keyof PedidoCanary>(chave: K, valor: PedidoCanary[K]): void {

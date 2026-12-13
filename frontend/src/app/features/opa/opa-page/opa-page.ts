@@ -37,7 +37,11 @@ export class OpaPage {
   protected readonly metodos = METODOS_OPA;
   protected readonly estado = signal<EstadoOpa | null>(null);
   protected readonly rego = signal('');
-  protected readonly pedido = signal<PedidoTesteOpa>({ usuario: 'carla', metodo: 'DELETE', caminho: '/opa/pedidos/1' });
+  protected readonly pedido = signal<PedidoTesteOpa>({
+    usuario: 'carla',
+    metodo: 'DELETE',
+    caminho: '/opa/pedidos/1',
+  });
   protected readonly teste = signal<TesteOpa | null>(null);
   protected readonly matriz = signal<CelulaMatriz[]>([]);
   protected readonly ocupado = signal(false);
@@ -97,7 +101,9 @@ export class OpaPage {
       const celulas: CelulaMatriz[] = [];
       for (const p of PERSONAS_OPA) {
         for (const metodo of METODOS_OPA) {
-          const r = await firstValueFrom(this.api.testar({ usuario: p.usuario, metodo, caminho: '/opa/pedidos/1' }));
+          const r = await firstValueFrom(
+            this.api.testar({ usuario: p.usuario, metodo, caminho: '/opa/pedidos/1' }),
+          );
           celulas.push({ usuario: p.usuario, metodo, status: r.dados.gateway.status });
         }
       }
@@ -130,7 +136,9 @@ export class OpaPage {
 
   /** Atalho do roteiro: o vendedor passa a poder apagar. */
   protected liberarVendedor(): void {
-    this.rego.update((r) => r.replace('"vendedor": {"GET", "POST"}', '"vendedor": {"GET", "POST", "DELETE"}'));
+    this.rego.update((r) =>
+      r.replace('"vendedor": {"GET", "POST"}', '"vendedor": {"GET", "POST", "DELETE"}'),
+    );
   }
 
   private async executar(acao: () => Promise<void>): Promise<void> {

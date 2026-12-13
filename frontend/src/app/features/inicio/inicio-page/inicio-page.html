@@ -1,10 +1,15 @@
-<app-pagina-cabecalho tipo="sistema" caminho="/apisix/admin/plugins/list" titulo="Aprenda API gateway vendo cada requisição">
+<app-pagina-cabecalho
+  tipo="sistema"
+  caminho="/apisix/admin/plugins/list"
+  titulo="Aprenda API gateway vendo cada requisição"
+>
   <p>
-    O <strong>Apache APISIX</strong> é um API gateway: fica na frente dos serviços e decide, a cada requisição,
-    para onde ela vai e o que acontece no caminho (autenticação, limites, reescrita, métricas). A configuração
-    não mora em arquivo: você a grava pela <strong>Admin API</strong>, ela vai para o <strong>etcd</strong> e os
-    workers do gateway a recebem em milissegundos, sem reload. O terminal no rodapé mostra cada chamada que o
-    backend fez, com o <code>curl</code>, o <code>etcdctl</code> ou o <code>valkey-cli</code> equivalente.
+    O <strong>Apache APISIX</strong> é um API gateway: fica na frente dos serviços e decide, a cada
+    requisição, para onde ela vai e o que acontece no caminho (autenticação, limites, reescrita,
+    métricas). A configuração não mora em arquivo: você a grava pela <strong>Admin API</strong>, ela
+    vai para o <strong>etcd</strong> e os workers do gateway a recebem em milissegundos, sem reload.
+    O terminal no rodapé mostra cada chamada que o backend fez, com o <code>curl</code>, o
+    <code>etcdctl</code> ou o <code>valkey-cli</code> equivalente.
   </p>
 </app-pagina-cabecalho>
 
@@ -13,22 +18,30 @@
     <div class="callout">
       <strong>Experimente</strong>
       <ol>
-        <li>Clique em <em>Preparar</em> duas vezes: na segunda, todos os passos voltam como <code>já existia</code>.</li>
         <li>
-          Clique em <em>GET /whoami/ pelo gateway</em> e veja quem respondeu (<code>v1</code> ou <code>v2</code>) e o
-          cabeçalho <code>X-APISIX-Upstream-Status</code>.
+          Clique em <em>Preparar</em> duas vezes: na segunda, todos os passos voltam como
+          <code>já existia</code>.
+        </li>
+        <li>
+          Clique em <em>GET /whoami/ pelo gateway</em> e veja quem respondeu (<code>v1</code> ou
+          <code>v2</code>) e o cabeçalho <code>X-APISIX-Upstream-Status</code>.
         </li>
       </ol>
       <p class="observe">
-        <strong>Observe:</strong> o gateway em si é "burro". Toda a inteligência está nos objetos gravados no etcd:
-        rotas, upstreams, consumers, plugins.
+        <strong>Observe:</strong> o gateway em si é "burro". Toda a inteligência está nos objetos
+        gravados no etcd: rotas, upstreams, consumers, plugins.
       </p>
     </div>
 
     <section class="painel" aria-labelledby="titulo-servidor">
       <div class="painel__topo">
         <h2 class="painel__titulo" id="titulo-servidor">APISIX e etcd agora</h2>
-        <button type="button" class="botao botao--mini" (click)="carregar()" [disabled]="carregando()">
+        <button
+          type="button"
+          class="botao botao--mini"
+          (click)="carregar()"
+          [disabled]="carregando()"
+        >
           {{ carregando() ? 'Lendo…' : 'Atualizar' }}
         </button>
       </div>
@@ -74,7 +87,9 @@
             <h3 class="subtitulo">Chaves sob <code>/apisix/</code> no etcd</h3>
             <ul class="chips">
               @for (c of chaves(); track c.tipo) {
-                <li class="chip">{{ c.tipo }} <span class="fraco">· {{ c.total }}</span></li>
+                <li class="chip">
+                  {{ c.tipo }} <span class="fraco">· {{ c.total }}</span>
+                </li>
               } @empty {
                 <li class="fraco">nenhuma (use <em>Preparar</em>)</li>
               }
@@ -85,7 +100,11 @@
             <ul class="dependencias">
               @for (d of s.dependencias; track d.nome) {
                 <li>
-                  <span class="badge" [class.badge--ok]="d.disponivel" [class.badge--perigo]="!d.disponivel">
+                  <span
+                    class="badge"
+                    [class.badge--ok]="d.disponivel"
+                    [class.badge--perigo]="!d.disponivel"
+                  >
                     {{ d.disponivel ? 'ok' : 'fora' }}
                   </span>
                   <strong>{{ d.nome }}</strong> <span class="fraco">{{ d.detalhe }}</span>
@@ -105,24 +124,49 @@
       </div>
 
       <div class="acoes acoes--rodape">
-        <button type="button" class="botao botao--primario" (click)="preparar()" [disabled]="ocupado()">
+        <button
+          type="button"
+          class="botao botao--primario"
+          (click)="preparar()"
+          [disabled]="ocupado()"
+        >
           {{ ocupado() ? 'Trabalhando…' : 'Preparar' }}
         </button>
         <button type="button" class="botao" (click)="whoami()">GET /whoami/ pelo gateway</button>
         @if (confirmandoRecriar()) {
-          <button type="button" class="botao botao--perigo-cheio" (click)="recriar()" [disabled]="ocupado()">
+          <button
+            type="button"
+            class="botao botao--perigo-cheio"
+            (click)="recriar()"
+            [disabled]="ocupado()"
+          >
             Confirmar: apagar o que é do lab e recriar
           </button>
-          <button type="button" class="botao botao--fantasma" (click)="confirmandoRecriar.set(false)">Cancelar</button>
+          <button
+            type="button"
+            class="botao botao--fantasma"
+            (click)="confirmandoRecriar.set(false)"
+          >
+            Cancelar
+          </button>
         } @else {
-          <button type="button" class="botao botao--perigo" (click)="recriar()" [disabled]="ocupado()">Recriar do zero</button>
+          <button
+            type="button"
+            class="botao botao--perigo"
+            (click)="recriar()"
+            [disabled]="ocupado()"
+          >
+            Recriar do zero
+          </button>
         }
       </div>
       @if (confirmandoRecriar()) {
         <p class="aviso-msg">
-          Isso apaga, no APISIX, as rotas, serviços, upstreams, consumers, global rules e plugin configs com id
-          <code>lab-*</code> ou <code>teste-*</code>, o realm <code>lab</code> do Keycloak e a política
-          <code>lab-gateway</code> do OPA. Depois tudo é criado de novo, com as configurações iniciais.
+          Isso apaga, no APISIX, as rotas, serviços, upstreams, consumers, global rules e plugin
+          configs com id
+          <code>lab-*</code> ou <code>teste-*</code>, o realm <code>lab</code> do Keycloak e a
+          política <code>lab-gateway</code> do OPA. Depois tudo é criado de novo, com as
+          configurações iniciais.
         </p>
       }
 
@@ -134,7 +178,10 @@
           <div class="ok-msg passos-preparacao">
             <strong>{{ p.titulo }}: {{ p.dados.passos.length }} passos</strong>
             @if (resumoPreparacao(); as r) {
-              <span> · {{ r.criados }} criados, {{ r.atualizados }} atualizados, {{ r.existiam }} já existiam</span>
+              <span>
+                · {{ r.criados }} criados, {{ r.atualizados }} atualizados, {{ r.existiam }} já
+                existiam</span
+              >
             }
             <ul>
               @for (passo of p.dados.passos; track $index) {
@@ -165,11 +212,15 @@
           @for (e of c.enderecos; track e.url) {
             <li>
               <span>{{ e.nome }}</span>
-              <a [href]="e.url" target="_blank" rel="noopener"><code>{{ e.url }}</code></a>
+              <a [href]="e.url" target="_blank" rel="noopener"
+                ><code>{{ e.url }}</code></a
+              >
             </li>
           }
         </ul>
-        <p>Admin key (<code>X-API-KEY</code>): <code>{{ c.adminKey }}</code></p>
+        <p>
+          Admin key (<code>X-API-KEY</code>): <code>{{ c.adminKey }}</code>
+        </p>
 
         <h3 class="subtitulo">Personas (Keycloak, realm lab)</h3>
         <table class="tabela tabela--compacta">
@@ -184,9 +235,15 @@
           <tbody>
             @for (p of c.personas; track p.usuario) {
               <tr>
-                <td><strong>{{ p.usuario }}</strong></td>
-                <td><code>{{ p.senha }}</code></td>
-                <td><code>{{ p.papel }}</code></td>
+                <td>
+                  <strong>{{ p.usuario }}</strong>
+                </td>
+                <td>
+                  <code>{{ p.senha }}</code>
+                </td>
+                <td>
+                  <code>{{ p.papel }}</code>
+                </td>
                 <td>{{ p.descricao }}</td>
               </tr>
             }
@@ -205,9 +262,15 @@
           <tbody>
             @for (k of c.consumers; track k.username) {
               <tr>
-                <td><strong>{{ k.username }}</strong></td>
-                <td><code>{{ k.plugins.join(', ') }}</code></td>
-                <td><code>{{ k.credencial }}</code></td>
+                <td>
+                  <strong>{{ k.username }}</strong>
+                </td>
+                <td>
+                  <code>{{ k.plugins.join(', ') }}</code>
+                </td>
+                <td>
+                  <code>{{ k.credencial }}</code>
+                </td>
               </tr>
             }
           </tbody>
@@ -250,31 +313,34 @@
 
     <h3>Plano de dados e plano de controle</h3>
     <p>
-      O <strong>plano de dados</strong> é o gateway em si (porta 39080): NGINX + OpenResty + Lua atendendo o tráfego.
-      O <strong>plano de controle</strong> é a Admin API (39180): ela valida o JSON contra o schema e grava no etcd.
-      Os workers observam o etcd (<em>watch</em>) e trocam a configuração em memória.
+      O <strong>plano de dados</strong> é o gateway em si (porta 39080): NGINX + OpenResty + Lua
+      atendendo o tráfego. O <strong>plano de controle</strong> é a Admin API (39180): ela valida o
+      JSON contra o schema e grava no etcd. Os workers observam o etcd (<em>watch</em>) e trocam a
+      configuração em memória.
     </p>
 
     <h3>Os objetos</h3>
     <p>
-      <strong>Rota</strong> (casa método, caminho e host) → <strong>serviço</strong> (opcional, agrupa plugins) →
-      <strong>upstream</strong> (nós e balanceamento). <strong>Plugins</strong> penduram em qualquer um deles, num
-      <strong>consumer</strong> (quem chama), num <strong>plugin config</strong> ou numa <strong>global rule</strong>.
+      <strong>Rota</strong> (casa método, caminho e host) → <strong>serviço</strong> (opcional,
+      agrupa plugins) → <strong>upstream</strong> (nós e balanceamento).
+      <strong>Plugins</strong> penduram em qualquer um deles, num <strong>consumer</strong> (quem
+      chama), num <strong>plugin config</strong> ou numa <strong>global rule</strong>.
     </p>
 
     <h3>Por que etcd</h3>
     <p>
-      Várias instâncias do gateway compartilham a mesma configuração e recebem cada mudança por watch, com
-      revisões versionadas. O modo <code>standalone</code> (arquivo YAML) troca isso por GitOps puro.
+      Várias instâncias do gateway compartilham a mesma configuração e recebem cada mudança por
+      watch, com revisões versionadas. O modo <code>standalone</code> (arquivo YAML) troca isso por
+      GitOps puro.
     </p>
 
     <app-tabela-endpoints [endpoints]="endpoints" />
 
     <div class="callout callout--cuidado">
       <strong>Cuidado</strong>
-      A admin key do lab é fixa e o <code>allow_admin</code> libera as redes privadas. As portas só escutam em
-      <code>127.0.0.1</code>. Em produção: admin key forte e secreta, Admin API em rede separada (ou desligada, no
-      modo <code>data_plane</code>) e mTLS entre o APISIX e o etcd.
+      A admin key do lab é fixa e o <code>allow_admin</code> libera as redes privadas. As portas só
+      escutam em <code>127.0.0.1</code>. Em produção: admin key forte e secreta, Admin API em rede
+      separada (ou desligada, no modo <code>data_plane</code>) e mTLS entre o APISIX e o etcd.
     </div>
   </aside>
 </div>

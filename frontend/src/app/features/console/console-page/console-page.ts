@@ -15,23 +15,44 @@ interface Exemplo {
 
 export const EXEMPLOS: readonly Exemplo[] = [
   { rotulo: 'Rotas', pedido: { destino: 'ADMIN', metodo: 'GET', caminho: '/apisix/admin/routes' } },
-  { rotulo: 'Upstream lab-whoami', pedido: { destino: 'ADMIN', metodo: 'GET', caminho: '/apisix/admin/upstreams/lab-whoami' } },
-  { rotulo: 'Consumers (credenciais mascaradas)', pedido: { destino: 'ADMIN', metodo: 'GET', caminho: '/apisix/admin/consumers' } },
-  { rotulo: 'Schema do limit-count', pedido: { destino: 'ADMIN', metodo: 'GET', caminho: '/apisix/admin/plugins/limit-count' } },
+  {
+    rotulo: 'Upstream lab-whoami',
+    pedido: { destino: 'ADMIN', metodo: 'GET', caminho: '/apisix/admin/upstreams/lab-whoami' },
+  },
+  {
+    rotulo: 'Consumers (credenciais mascaradas)',
+    pedido: { destino: 'ADMIN', metodo: 'GET', caminho: '/apisix/admin/consumers' },
+  },
+  {
+    rotulo: 'Schema do limit-count',
+    pedido: { destino: 'ADMIN', metodo: 'GET', caminho: '/apisix/admin/plugins/limit-count' },
+  },
   {
     rotulo: 'Criar a rota teste-eco',
     pedido: {
       destino: 'ADMIN',
       metodo: 'PUT',
       caminho: '/apisix/admin/routes/teste-eco',
-      corpo: '{\n  "uri": "/eco/*",\n  "upstream_id": "lab-httpbin",\n  "plugins": {\n    "proxy-rewrite": { "regex_uri": ["^/eco/(.*)", "/$1"] }\n  }\n}',
+      corpo:
+        '{\n  "uri": "/eco/*",\n  "upstream_id": "lab-httpbin",\n  "plugins": {\n    "proxy-rewrite": { "regex_uri": ["^/eco/(.*)", "/$1"] }\n  }\n}',
     },
   },
-  { rotulo: 'Usar a teste-eco', pedido: { destino: 'GATEWAY', metodo: 'GET', caminho: '/eco/get' } },
-  { rotulo: 'Apagar a teste-eco', pedido: { destino: 'ADMIN', metodo: 'DELETE', caminho: '/apisix/admin/routes/teste-eco' } },
+  {
+    rotulo: 'Usar a teste-eco',
+    pedido: { destino: 'GATEWAY', metodo: 'GET', caminho: '/eco/get' },
+  },
+  {
+    rotulo: 'Apagar a teste-eco',
+    pedido: { destino: 'ADMIN', metodo: 'DELETE', caminho: '/apisix/admin/routes/teste-eco' },
+  },
   {
     rotulo: 'Gravar fora do lab (recusado)',
-    pedido: { destino: 'ADMIN', metodo: 'PUT', caminho: '/apisix/admin/routes/producao', corpo: '{"uri": "/x"}' },
+    pedido: {
+      destino: 'ADMIN',
+      metodo: 'PUT',
+      caminho: '/apisix/admin/routes/producao',
+      corpo: '{"uri": "/x"}',
+    },
   },
 ];
 
@@ -76,7 +97,8 @@ export class ConsolePage {
     {
       endpoint: 'Admin API · http://localhost:39180',
       cli: 'curl -s -H "X-API-KEY: $APISIX_ADMIN_KEY" http://localhost:39180/apisix/admin/routes',
-      descricao: 'O console injeta a admin key. Escrita só em objetos lab-* e teste-* dos tipos comuns.',
+      descricao:
+        'O console injeta a admin key. Escrita só em objetos lab-* e teste-* dos tipos comuns.',
     },
     {
       endpoint: 'Gateway · http://localhost:39080',

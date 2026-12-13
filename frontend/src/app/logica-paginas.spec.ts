@@ -1,5 +1,9 @@
 import { EspelhoRecebido, LogRecebido } from './core/api/modelos';
-import { cabecalhosPara, credencialDoModo, status } from './features/autenticacao/autenticacao-page/autenticacao-page';
+import {
+  cabecalhosPara,
+  credencialDoModo,
+  status,
+} from './features/autenticacao/autenticacao-page/autenticacao-page';
 import { formDoEstado as balanceamentoDoEstado } from './features/balanceamento/balanceamento-page/balanceamento-page';
 import { juntarEspelhos } from './features/canary/canary-page/canary-page';
 import { corpoInvalido } from './features/console/console-page/console-page';
@@ -14,19 +18,23 @@ import { corpoLegivel } from './shared/ui/resposta-gateway/resposta-gateway';
 describe('Lógica das páginas', () => {
   describe('Início', () => {
     it('ordena os tipos do etcd do mais didático ao menos, e os desconhecidos por nome no fim', () => {
-      expect(chavesPorTipo({ upstreams: 5, zeta: 1, routes: 8, alfa: 2, global_rules: 1 }).map((c) => c.tipo)).toEqual([
-        'routes',
-        'upstreams',
-        'global_rules',
-        'alfa',
-        'zeta',
-      ]);
+      expect(
+        chavesPorTipo({ upstreams: 5, zeta: 1, routes: 8, alfa: 2, global_rules: 1 }).map(
+          (c) => c.tipo,
+        ),
+      ).toEqual(['routes', 'upstreams', 'global_rules', 'alfa', 'zeta']);
     });
   });
 
   describe('Rotas', () => {
     it('manda só o upstream ou só o serviço, e host vazio vira null', () => {
-      const base = { uri: ' /produtos/* ', metodos: ['GET'], host: '  ', upstreamId: 'lab-httpbin', servicoId: 'lab-loja' };
+      const base = {
+        uri: ' /produtos/* ',
+        metodos: ['GET'],
+        host: '  ',
+        upstreamId: 'lab-httpbin',
+        servicoId: 'lab-loja',
+      };
       expect(pedidoRota({ ...base, destino: 'upstream' })).toEqual({
         uri: '/produtos/*',
         metodos: ['GET'],
@@ -47,7 +55,9 @@ describe('Lógica das páginas', () => {
     });
 
     it('descreve os nós com o peso', () => {
-      expect(nos({ 'whoami-v1:80': 3, 'whoami-v2:80': 1 })).toBe('whoami-v1:80 (peso 3), whoami-v2:80 (peso 1)');
+      expect(nos({ 'whoami-v1:80': 3, 'whoami-v2:80': 1 })).toBe(
+        'whoami-v1:80 (peso 3), whoami-v2:80 (peso 1)',
+      );
     });
   });
 
@@ -62,7 +72,14 @@ describe('Lógica das páginas', () => {
           healthCheckPassivo: false,
           nos: [],
         }),
-      ).toEqual({ tipo: 'roundrobin', pesoV1: 3, pesoV2: 1, chave: 'remote_addr', healthCheckAtivo: true, healthCheckPassivo: false });
+      ).toEqual({
+        tipo: 'roundrobin',
+        pesoV1: 3,
+        pesoV2: 1,
+        chave: 'remote_addr',
+        healthCheckAtivo: true,
+        healthCheckPassivo: false,
+      });
     });
   });
 
@@ -136,7 +153,9 @@ describe('Lógica das páginas', () => {
   describe('Autenticação', () => {
     it('monta o cabeçalho de cada credencial', () => {
       expect(cabecalhosPara('apikey', null)).toEqual({ apikey: 'chave-da-ana' });
-      expect(cabecalhosPara('basic', null)).toEqual({ Authorization: 'Basic ' + btoa('ana:senha-ana-123') });
+      expect(cabecalhosPara('basic', null)).toEqual({
+        Authorization: 'Basic ' + btoa('ana:senha-ana-123'),
+      });
       expect(cabecalhosPara('jwt', 'abc')).toEqual({ Authorization: 'Bearer abc' });
       expect(cabecalhosPara('keycloak', null)).toEqual({});
       expect(cabecalhosPara('nenhuma', 'abc')).toEqual({});
@@ -169,8 +188,20 @@ describe('Lógica das páginas', () => {
         ],
       );
       expect(linhas).toEqual([
-        { rota: 'lab-whoami', total: 11, porStatus: { '200': 10, '502': 1 }, latenciaMediaMs: 2.5, latenciaUpstreamMs: 1.1 },
-        { rota: 'lab-httpbin', total: 3, porStatus: { '404': 3 }, latenciaMediaMs: null, latenciaUpstreamMs: null },
+        {
+          rota: 'lab-whoami',
+          total: 11,
+          porStatus: { '200': 10, '502': 1 },
+          latenciaMediaMs: 2.5,
+          latenciaUpstreamMs: 1.1,
+        },
+        {
+          rota: 'lab-httpbin',
+          total: 3,
+          porStatus: { '404': 3 },
+          latenciaMediaMs: null,
+          latenciaUpstreamMs: null,
+        },
       ]);
     });
 
@@ -197,12 +228,33 @@ describe('Lógica das páginas', () => {
 
   describe('Console', () => {
     it('confere o JSON só para a Admin API', () => {
-      expect(corpoInvalido({ destino: 'ADMIN', metodo: 'PUT', caminho: '/apisix/admin/routes/teste-x', corpo: '{"uri":' })).toMatch(
-        /não é um JSON válido/,
-      );
-      expect(corpoInvalido({ destino: 'ADMIN', metodo: 'PUT', caminho: '/apisix/admin/routes/teste-x', corpo: '{"uri":"/x"}' })).toBeNull();
-      expect(corpoInvalido({ destino: 'GATEWAY', metodo: 'POST', caminho: '/httpbin/post', corpo: 'texto livre' })).toBeNull();
-      expect(corpoInvalido({ destino: 'ADMIN', metodo: 'GET', caminho: '/apisix/admin/routes' })).toBeNull();
+      expect(
+        corpoInvalido({
+          destino: 'ADMIN',
+          metodo: 'PUT',
+          caminho: '/apisix/admin/routes/teste-x',
+          corpo: '{"uri":',
+        }),
+      ).toMatch(/não é um JSON válido/);
+      expect(
+        corpoInvalido({
+          destino: 'ADMIN',
+          metodo: 'PUT',
+          caminho: '/apisix/admin/routes/teste-x',
+          corpo: '{"uri":"/x"}',
+        }),
+      ).toBeNull();
+      expect(
+        corpoInvalido({
+          destino: 'GATEWAY',
+          metodo: 'POST',
+          caminho: '/httpbin/post',
+          corpo: 'texto livre',
+        }),
+      ).toBeNull();
+      expect(
+        corpoInvalido({ destino: 'ADMIN', metodo: 'GET', caminho: '/apisix/admin/routes' }),
+      ).toBeNull();
     });
   });
 });

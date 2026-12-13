@@ -12,7 +12,8 @@ export type TipoModulo =
   | 'metrica'
   | 'api';
 
-export type GrupoModulo = 'Fundamentos' | 'Tráfego' | 'Segurança na borda' | 'Operação e ferramentas';
+export type GrupoModulo =
+  'Fundamentos' | 'Tráfego' | 'Segurança na borda' | 'Operação e ferramentas';
 
 export interface ModuloLab {
   /** Rota do Angular ('' = início). */
@@ -40,7 +41,12 @@ export const ROTULO_TIPO: Record<TipoModulo, string> = {
   api: 'API',
 };
 
-export const GRUPOS: readonly GrupoModulo[] = ['Fundamentos', 'Tráfego', 'Segurança na borda', 'Operação e ferramentas'];
+export const GRUPOS: readonly GrupoModulo[] = [
+  'Fundamentos',
+  'Tráfego',
+  'Segurança na borda',
+  'Operação e ferramentas',
+];
 
 export const MODULOS: readonly ModuloLab[] = [
   {
@@ -56,7 +62,8 @@ export const MODULOS: readonly ModuloLab[] = [
     titulo: 'Rotas, serviços e upstreams',
     tipo: 'rota',
     caminho: '/apisix/admin/routes',
-    aprende: 'Uma rota criada pela Admin API vale no gateway na hora, sem reload, e mora numa chave do etcd.',
+    aprende:
+      'Uma rota criada pela Admin API vale no gateway na hora, sem reload, e mora numa chave do etcd.',
     grupo: 'Fundamentos',
   },
   {
@@ -64,7 +71,8 @@ export const MODULOS: readonly ModuloLab[] = [
     titulo: 'Balanceamento e health checks',
     tipo: 'upstream',
     caminho: '/apisix/admin/upstreams/lab-whoami',
-    aprende: 'Pesos, chash, least_conn e ewma; health check ativo e passivo tirando e devolvendo nós.',
+    aprende:
+      'Pesos, chash, least_conn e ewma; health check ativo e passivo tirando e devolvendo nós.',
     grupo: 'Tráfego',
   },
   {
@@ -80,7 +88,8 @@ export const MODULOS: readonly ModuloLab[] = [
     titulo: 'Canary e tráfego',
     tipo: 'trafego',
     caminho: '/canary/* · traffic-split',
-    aprende: 'Uma fatia por peso, só quem manda X-Canary, blue-green e o espelho que não afeta a resposta.',
+    aprende:
+      'Uma fatia por peso, só quem manda X-Canary, blue-green e o espelho que não afeta a resposta.',
     grupo: 'Tráfego',
   },
   {
@@ -96,7 +105,8 @@ export const MODULOS: readonly ModuloLab[] = [
     titulo: 'Autenticação',
     tipo: 'auth',
     caminho: '/auth/* · consumers',
-    aprende: 'key-auth, basic-auth, jwt-auth e openid-connect (Keycloak): o upstream só vê a identidade.',
+    aprende:
+      'key-auth, basic-auth, jwt-auth e openid-connect (Keycloak): o upstream só vê a identidade.',
     grupo: 'Segurança na borda',
   },
   {
@@ -128,7 +138,8 @@ export const MODULOS: readonly ModuloLab[] = [
     titulo: 'Console',
     tipo: 'api',
     caminho: '/apisix/admin/* · gateway',
-    aprende: 'Chamada livre à Admin API (escrita só em lab-* e teste-*) ou ao gateway, com o curl equivalente.',
+    aprende:
+      'Chamada livre à Admin API (escrita só em lab-* e teste-*) ou ao gateway, com o curl equivalente.',
     grupo: 'Operação e ferramentas',
   },
 ];

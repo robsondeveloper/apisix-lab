@@ -34,7 +34,9 @@ export function pedidoRota(form: FormRota): PedidoRota {
 
 /** Nós de um upstream em uma linha: "whoami-v1:80 (peso 1), whoami-v2:80 (peso 1)". */
 export function nos(mapa: Record<string, number>): string {
-  return Object.entries(mapa).map(([no, peso]) => `${no} (peso ${peso})`).join(', ');
+  return Object.entries(mapa)
+    .map(([no, peso]) => `${no} (peso ${peso})`)
+    .join(', ');
 }
 
 /** Um caminho de teste que casa com a uri ("/produtos/*" → "/produtos/1"). */
@@ -71,7 +73,9 @@ export class RotasPage {
   protected readonly erro = signal<string | null>(null);
   protected readonly aviso = signal<string | null>(null);
 
-  protected readonly servicoCriado = computed(() => this.recursos()?.servicos.some((s) => s.id === 'lab-loja') ?? false);
+  protected readonly servicoCriado = computed(
+    () => this.recursos()?.servicos.some((s) => s.id === 'lab-loja') ?? false,
+  );
 
   protected readonly valorDe = valorDe;
   protected readonly nos = nos;
@@ -81,7 +85,8 @@ export class RotasPage {
     {
       endpoint: 'PUT /apisix/admin/routes/{id}',
       cli: 'curl -s -X PUT -H "X-API-KEY: $APISIX_ADMIN_KEY" http://localhost:39180/apisix/admin/routes/lab-produtos -d \'{"uri":"/produtos/*","upstream_id":"lab-httpbin"}\'',
-      descricao: 'Cria ou troca a rota inteira (PATCH muda só os campos enviados). Vale no gateway em milissegundos.',
+      descricao:
+        'Cria ou troca a rota inteira (PATCH muda só os campos enviados). Vale no gateway em milissegundos.',
     },
     {
       endpoint: 'PUT /apisix/admin/services/{id}',
@@ -127,7 +132,9 @@ export class RotasPage {
       const r = await firstValueFrom(this.api.gravar(this.id().trim(), pedidoRota(this.form())));
       this.gravada.set(r.dados);
       this.caminhoTeste.set(caminhoDeTeste(this.form().uri.trim()));
-      this.aviso.set(`Rota ${r.dados.id} gravada: revisão ${r.dados.etcd.modRevision} no etcd. Teste agora, sem reload.`);
+      this.aviso.set(
+        `Rota ${r.dados.id} gravada: revisão ${r.dados.etcd.modRevision} no etcd. Teste agora, sem reload.`,
+      );
       this.carregar();
     });
   }
@@ -144,10 +151,19 @@ export class RotasPage {
   /** Serviço lab-loja: upstream httpbin + proxy-rewrite que tira o prefixo /loja. */
   protected criarServico(): Promise<void> {
     return this.executar(async () => {
-      await firstValueFrom(this.api.gravarServico('lab-loja', { upstreamId: 'lab-httpbin', prefixoRemovido: '/loja' }));
-      this.form.update((f) => ({ ...f, uri: '/loja/*', destino: 'servico', servicoId: 'lab-loja' }));
+      await firstValueFrom(
+        this.api.gravarServico('lab-loja', { upstreamId: 'lab-httpbin', prefixoRemovido: '/loja' }),
+      );
+      this.form.update((f) => ({
+        ...f,
+        uri: '/loja/*',
+        destino: 'servico',
+        servicoId: 'lab-loja',
+      }));
       this.id.set('lab-loja');
-      this.aviso.set('Serviço lab-loja criado. Grave a rota lab-loja (/loja/*) apontando para ele e teste /loja/get.');
+      this.aviso.set(
+        'Serviço lab-loja criado. Grave a rota lab-loja (/loja/*) apontando para ele e teste /loja/get.',
+      );
       this.carregar();
     });
   }

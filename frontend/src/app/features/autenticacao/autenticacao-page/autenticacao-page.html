@@ -1,8 +1,9 @@
 <app-pagina-cabecalho tipo="auth" caminho="/auth/* · key-auth" titulo="Autenticação">
   <p>
-    A rota <code>lab-auth</code> (<code>/auth/*</code> → httpbin) exige credencial. O gateway descobre <strong>quem</strong>
-    chama (o <strong>consumer</strong>) e repassa a identidade ao upstream em cabeçalhos; o serviço não precisa saber
-    validar nada. O httpbin <code>/headers</code> mostra o que chegou do outro lado.
+    A rota <code>lab-auth</code> (<code>/auth/*</code> → httpbin) exige credencial. O gateway
+    descobre <strong>quem</strong> chama (o <strong>consumer</strong>) e repassa a identidade ao
+    upstream em cabeçalhos; o serviço não precisa saber validar nada. O httpbin
+    <code>/headers</code> mostra o que chegou do outro lado.
   </p>
 </app-pagina-cabecalho>
 
@@ -11,57 +12,97 @@
     <div class="callout">
       <strong>Experimente</strong>
       <ol>
-        <li><code>key-auth</code>: sem chave, 401; com <code>apikey: chave-da-ana</code>, 200 e <code>X-Consumer-Username: lab-ana</code> no upstream.</li>
-        <li>Desmarque <em>esconder a credencial</em> e veja a chave chegar ao upstream (por isso o padrão é escondê-la).</li>
-        <li><code>jwt-auth</code>: gere um token para o <code>lab-app</code> com validade negativa e veja o 401.</li>
         <li>
-          <code>openid-connect</code>: peça um token da Ana ao Keycloak e passe: o upstream recebe <code>X-Userinfo</code>
+          <code>key-auth</code>: sem chave, 401; com <code>apikey: chave-da-ana</code>, 200 e
+          <code>X-Consumer-Username: lab-ana</code> no upstream.
+        </li>
+        <li>
+          Desmarque <em>esconder a credencial</em> e veja a chave chegar ao upstream (por isso o
+          padrão é escondê-la).
+        </li>
+        <li>
+          <code>jwt-auth</code>: gere um token para o <code>lab-app</code> com validade negativa e
+          veja o 401.
+        </li>
+        <li>
+          <code>openid-connect</code>: peça um token da Ana ao Keycloak e passe: o upstream recebe
+          <code>X-Userinfo</code>
           (os claims em base64). Depois peça um token de 5 s, que já chega vencido, e veja o 401 com
           <code>JWT expired</code>.
         </li>
-        <li>Compare JWKS com introspecção: a primeira requisição de cada token vai ao Keycloak; as seguintes saem do cache.</li>
+        <li>
+          Compare JWKS com introspecção: a primeira requisição de cada token vai ao Keycloak; as
+          seguintes saem do cache.
+        </li>
       </ol>
       <p class="observe">
-        <strong>Observe:</strong> com JWKS, o APISIX valida a assinatura localmente e um token revogado continua valendo até
-        expirar. Com introspecção, o Keycloak é consultado, mas o plugin guarda a resposta até o <code>exp</code>: para a
-        revogação valer antes, é preciso encurtar o cache (<code>introspection_interval</code>).
+        <strong>Observe:</strong> com JWKS, o APISIX valida a assinatura localmente e um token
+        revogado continua valendo até expirar. Com introspecção, o Keycloak é consultado, mas o
+        plugin guarda a resposta até o <code>exp</code>: para a revogação valer antes, é preciso
+        encurtar o cache (<code>introspection_interval</code>).
       </p>
     </div>
 
     <section class="painel" aria-labelledby="titulo-auth">
       <div class="painel__topo">
         <h2 class="painel__titulo" id="titulo-auth">Autenticação da rota lab-auth</h2>
-        <span class="painel__nota">agora: {{ estado()?.modo ?? '…' }}{{ estado()?.validacao ? ' · ' + estado()?.validacao : '' }}</span>
+        <span class="painel__nota"
+          >agora: {{ estado()?.modo ?? '…'
+          }}{{ estado()?.validacao ? ' · ' + estado()?.validacao : '' }}</span
+        >
       </div>
       <div class="formulario">
         <label class="campo">
           <span>Plugin</span>
           <select [value]="form().modo" (change)="campo('modo', modoDe($event))">
-            <option value="nenhum" [selected]="form().modo === 'nenhum'">nenhum (rota aberta)</option>
-            <option value="key-auth" [selected]="form().modo === 'key-auth'">key-auth (apikey)</option>
+            <option value="nenhum" [selected]="form().modo === 'nenhum'">
+              nenhum (rota aberta)
+            </option>
+            <option value="key-auth" [selected]="form().modo === 'key-auth'">
+              key-auth (apikey)
+            </option>
             <option value="basic-auth" [selected]="form().modo === 'basic-auth'">basic-auth</option>
-            <option value="jwt-auth" [selected]="form().modo === 'jwt-auth'">jwt-auth (HS256 do consumer)</option>
-            <option value="openid-connect" [selected]="form().modo === 'openid-connect'">openid-connect (Keycloak)</option>
+            <option value="jwt-auth" [selected]="form().modo === 'jwt-auth'">
+              jwt-auth (HS256 do consumer)
+            </option>
+            <option value="openid-connect" [selected]="form().modo === 'openid-connect'">
+              openid-connect (Keycloak)
+            </option>
           </select>
         </label>
         @if (form().modo === 'openid-connect') {
           <label class="campo">
             <span>Validação do token</span>
             <select [value]="form().validacao" (change)="campo('validacao', validacaoDe($event))">
-              <option value="jwks" [selected]="form().validacao === 'jwks'">JWKS (assinatura local)</option>
-              <option value="introspeccao" [selected]="form().validacao === 'introspeccao'">introspecção (pergunta ao Keycloak)</option>
+              <option value="jwks" [selected]="form().validacao === 'jwks'">
+                JWKS (assinatura local)
+              </option>
+              <option value="introspeccao" [selected]="form().validacao === 'introspeccao'">
+                introspecção (pergunta ao Keycloak)
+              </option>
             </select>
           </label>
         }
         @if (form().modo !== 'nenhum' && form().modo !== 'openid-connect') {
           <label class="campo-check">
-            <input type="checkbox" [checked]="form().esconderCredencial" (change)="campo('esconderCredencial', marcadoDe($event))" />
+            <input
+              type="checkbox"
+              [checked]="form().esconderCredencial"
+              (change)="campo('esconderCredencial', marcadoDe($event))"
+            />
             esconder a credencial do upstream (hide_credentials)
           </label>
         }
       </div>
       <div class="acoes acoes--rodape">
-        <button type="button" class="botao botao--primario" (click)="aplicar()" [disabled]="ocupado()">Aplicar</button>
+        <button
+          type="button"
+          class="botao botao--primario"
+          (click)="aplicar()"
+          [disabled]="ocupado()"
+        >
+          Aplicar
+        </button>
       </div>
       <div class="mensagens" aria-live="polite">
         @if (erro(); as mensagem) {
@@ -89,10 +130,23 @@
           <div class="acoes">
             <label class="campo campo--curto">
               <span>Expira em (s)</span>
-              <input type="number" min="-3600" max="86400" [value]="expira()" (input)="expira.set(numeroDe($event, 300))" />
+              <input
+                type="number"
+                min="-3600"
+                max="86400"
+                [value]="expira()"
+                (input)="expira.set(numeroDe($event, 300))"
+              />
             </label>
-            <button type="button" class="botao" (click)="gerarJwt()" [disabled]="ocupado()">Gerar</button>
-            <button type="button" class="botao botao--fantasma" (click)="expira.set(-60); gerarJwt()" [disabled]="ocupado()">
+            <button type="button" class="botao" (click)="gerarJwt()" [disabled]="ocupado()">
+              Gerar
+            </button>
+            <button
+              type="button"
+              class="botao botao--fantasma"
+              (click)="expira.set(-60); gerarJwt()"
+              [disabled]="ocupado()"
+            >
               Gerar vencido
             </button>
           </div>
@@ -111,13 +165,24 @@
                 }
               </select>
             </label>
-            <button type="button" class="botao" (click)="pedirToken(false)" [disabled]="ocupado()">Pedir token</button>
-            <button type="button" class="botao botao--fantasma" (click)="pedirToken(true)" [disabled]="ocupado()">
+            <button type="button" class="botao" (click)="pedirToken(false)" [disabled]="ocupado()">
+              Pedir token
+            </button>
+            <button
+              type="button"
+              class="botao botao--fantasma"
+              (click)="pedirToken(true)"
+              [disabled]="ocupado()"
+            >
               Token de 5 s (já vencido)
             </button>
           </div>
           @if (tokenKeycloak(); as t) {
-            <app-visor-json [valor]="t.payload" [rotulo]="'payload do token' + (t.curto ? ' (vencido)' : '')" [aberto]="true" />
+            <app-visor-json
+              [valor]="t.payload"
+              [rotulo]="'payload do token' + (t.curto ? ' (vencido)' : '')"
+              [aberto]="true"
+            />
           }
         </div>
       </div>
@@ -132,13 +197,32 @@
           <span>Credencial enviada</span>
           <select [value]="credencial()" (change)="credencial.set(credencialDe($event))">
             <option value="nenhuma" [selected]="credencial() === 'nenhuma'">nenhuma</option>
-            <option value="apikey" [selected]="credencial() === 'apikey'">apikey: chave-da-ana</option>
-            <option value="basic" [selected]="credencial() === 'basic'">Basic ana:senha-ana-123</option>
-            <option value="jwt" [selected]="credencial() === 'jwt'" [disabled]="!jwtApp()">Bearer (JWT do lab-app)</option>
-            <option value="keycloak" [selected]="credencial() === 'keycloak'" [disabled]="!tokenKeycloak()">Bearer (token do Keycloak)</option>
+            <option value="apikey" [selected]="credencial() === 'apikey'">
+              apikey: chave-da-ana
+            </option>
+            <option value="basic" [selected]="credencial() === 'basic'">
+              Basic ana:senha-ana-123
+            </option>
+            <option value="jwt" [selected]="credencial() === 'jwt'" [disabled]="!jwtApp()">
+              Bearer (JWT do lab-app)
+            </option>
+            <option
+              value="keycloak"
+              [selected]="credencial() === 'keycloak'"
+              [disabled]="!tokenKeycloak()"
+            >
+              Bearer (token do Keycloak)
+            </option>
           </select>
         </label>
-        <button type="button" class="botao botao--primario" (click)="testar()" [disabled]="ocupado()">Enviar</button>
+        <button
+          type="button"
+          class="botao botao--primario"
+          (click)="testar()"
+          [disabled]="ocupado()"
+        >
+          Enviar
+        </button>
       </div>
       <div aria-live="polite">
         @if (resposta(); as r) {
@@ -153,12 +237,16 @@
         <span class="painel__nota">tokens da persona escolhida</span>
       </div>
       <div class="acoes">
-        <button type="button" class="botao" (click)="comparar()" [disabled]="ocupado()">Comparar</button>
+        <button type="button" class="botao" (click)="comparar()" [disabled]="ocupado()">
+          Comparar
+        </button>
       </div>
       @if (comparacao(); as c) {
         <div class="rolagem-x" tabindex="0" role="region" aria-label="Tabela: JWKS × introspecção">
           <table class="tabela tabela--compacta">
-            <caption>Tempo médio pelo gateway (5 tokens novos, 4 requisições com cada)</caption>
+            <caption>
+              Tempo médio pelo gateway (5 tokens novos, 4 requisições com cada)
+            </caption>
             <thead>
               <tr>
                 <th scope="col">Validação</th>
@@ -184,8 +272,10 @@
           </table>
         </div>
         <p class="fraco">
-          Na introspecção, só a primeira requisição de cada token vai ao Keycloak: o plugin guarda o resultado até o
-          <code>exp</code> do token (<code>introspection_interval</code> 0). A rota volta ao modo anterior no fim.
+          Na introspecção, só a primeira requisição de cada token vai ao Keycloak: o plugin guarda o
+          resultado até o
+          <code>exp</code> do token (<code>introspection_interval</code> 0). A rota volta ao modo
+          anterior no fim.
         </p>
       }
     </section>
@@ -196,30 +286,33 @@
 
     <h3>Consumer</h3>
     <p>
-      O <strong>consumer</strong> é quem chama: um app, um parceiro, uma pessoa. Os plugins de autenticação ficam nele
-      (a chave, a senha, o segredo do JWT) e na rota fica só o "exija key-auth". Identificado o consumer, o APISIX aplica
-      os plugins dele (por exemplo, um limite próprio) e repassa <code>X-Consumer-Username</code>.
+      O <strong>consumer</strong> é quem chama: um app, um parceiro, uma pessoa. Os plugins de
+      autenticação ficam nele (a chave, a senha, o segredo do JWT) e na rota fica só o "exija
+      key-auth". Identificado o consumer, o APISIX aplica os plugins dele (por exemplo, um limite
+      próprio) e repassa <code>X-Consumer-Username</code>.
     </p>
 
     <h3>Tokens de um IdP</h3>
     <p>
-      Com <code>openid-connect</code> e <code>bearer_only</code>, o gateway não guarda segredo de ninguém: valida o token
-      emitido pelo Keycloak. A assinatura confere com a chave pública (JWKS, em cache) ou o Keycloak responde se o token
-      está ativo (introspecção, com client secret).
+      Com <code>openid-connect</code> e <code>bearer_only</code>, o gateway não guarda segredo de
+      ninguém: valida o token emitido pelo Keycloak. A assinatura confere com a chave pública (JWKS,
+      em cache) ou o Keycloak responde se o token está ativo (introspecção, com client secret).
     </p>
 
     <h3>Por que na borda</h3>
     <p>
-      Um único lugar valida credenciais: os serviços recebem só requisições autenticadas e a identidade em cabeçalhos.
-      O serviço ainda precisa confiar que só o gateway fala com ele (rede, mTLS).
+      Um único lugar valida credenciais: os serviços recebem só requisições autenticadas e a
+      identidade em cabeçalhos. O serviço ainda precisa confiar que só o gateway fala com ele (rede,
+      mTLS).
     </p>
 
     <app-tabela-endpoints [endpoints]="endpoints" />
 
     <div class="callout callout--cuidado">
       <strong>Cuidado</strong>
-      Cabeçalhos de identidade (<code>X-Consumer-Username</code>, <code>X-Userinfo</code>) só valem se o cliente não puder
-      forjá-los: o upstream não pode ser alcançável sem passar pelo gateway. E chaves fixas como as daqui são só para estudo.
+      Cabeçalhos de identidade (<code>X-Consumer-Username</code>, <code>X-Userinfo</code>) só valem
+      se o cliente não puder forjá-los: o upstream não pode ser alcançável sem passar pelo gateway.
+      E chaves fixas como as daqui são só para estudo.
     </div>
   </aside>
 </div>

@@ -1,6 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
-import { ListaEtcd, ChaveEtcd, PedidoRajada, Rajada, RequisicaoGateway, Resultado, RespostaGateway } from './modelos';
+import {
+  ListaEtcd,
+  ChaveEtcd,
+  PedidoRajada,
+  Rajada,
+  RequisicaoGateway,
+  Resultado,
+  RespostaGateway,
+} from './modelos';
 
 /** Requisições pelo gateway (todas as telas) e leitura do etcd. */
 @Service()

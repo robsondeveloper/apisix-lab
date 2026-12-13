@@ -1,7 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { GatewayApi } from '../../../core/api/gateway-api';
-import { EstadoResiliencia, PedidoResiliencia, Rajada, RespostaGateway } from '../../../core/api/modelos';
+import {
+  EstadoResiliencia,
+  PedidoResiliencia,
+  Rajada,
+  RespostaGateway,
+} from '../../../core/api/modelos';
 import { mensagemDeErro } from '../../../core/util/erros';
 import { marcadoDe, numeroDe } from '../../../core/util/eventos-dom';
 import { PaginaCabecalho } from '../../../shared/ui/pagina-cabecalho/pagina-cabecalho';
@@ -59,7 +64,8 @@ export class ResilienciaPage {
     {
       endpoint: 'retries (upstream)',
       cli: 'curl -sI http://localhost:39080/resiliencia/delay/3 | grep -i x-apisix-upstream-status',
-      descricao: 'Quantas vezes tentar de novo. X-APISIX-Upstream-Status lista o status de cada tentativa.',
+      descricao:
+        'Quantas vezes tentar de novo. X-APISIX-Upstream-Status lista o status de cada tentativa.',
     },
     {
       endpoint: 'api-breaker',
@@ -97,7 +103,9 @@ export class ResilienciaPage {
   protected lenta(segundos: number): Promise<void> {
     return this.executar(async () => {
       this.rajada.set(null);
-      const r = await firstValueFrom(this.gateway.requisicao({ metodo: 'GET', caminho: `/resiliencia/delay/${segundos}` }));
+      const r = await firstValueFrom(
+        this.gateway.requisicao({ metodo: 'GET', caminho: `/resiliencia/delay/${segundos}` }),
+      );
       this.resposta.set(r.dados);
     });
   }
@@ -105,7 +113,9 @@ export class ResilienciaPage {
   protected falhas(): Promise<void> {
     return this.executar(async () => {
       this.resposta.set(null);
-      const r = await firstValueFrom(this.gateway.rajada({ metodo: 'GET', caminho: '/resiliencia/status/500', quantidade: 6 }));
+      const r = await firstValueFrom(
+        this.gateway.rajada({ metodo: 'GET', caminho: '/resiliencia/status/500', quantidade: 6 }),
+      );
       this.rajada.set(r.dados);
     });
   }
@@ -113,7 +123,9 @@ export class ResilienciaPage {
   protected saudavel(): Promise<void> {
     return this.executar(async () => {
       this.rajada.set(null);
-      const r = await firstValueFrom(this.gateway.requisicao({ metodo: 'GET', caminho: '/resiliencia/status/200' }));
+      const r = await firstValueFrom(
+        this.gateway.requisicao({ metodo: 'GET', caminho: '/resiliencia/status/200' }),
+      );
       this.resposta.set(r.dados);
     });
   }

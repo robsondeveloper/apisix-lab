@@ -23,8 +23,12 @@ export interface FormPlugins {
 
 export function pedidoPlugins(f: FormPlugins): PedidoPluginsRota {
   return {
-    cabecalhoUpstream: f.upstreamAtivo ? { nome: f.upstreamNome.trim(), valor: f.upstreamValor } : null,
-    cabecalhoResposta: f.respostaAtivo ? { nome: f.respostaNome.trim(), valor: f.respostaValor } : null,
+    cabecalhoUpstream: f.upstreamAtivo
+      ? { nome: f.upstreamNome.trim(), valor: f.upstreamValor }
+      : null,
+    cabecalhoResposta: f.respostaAtivo
+      ? { nome: f.respostaNome.trim(), valor: f.respostaValor }
+      : null,
     cors: f.cors,
     usarPluginConfig: f.usarPluginConfig,
   };
@@ -32,8 +36,15 @@ export function pedidoPlugins(f: FormPlugins): PedidoPluginsRota {
 
 /** Fases do ciclo de uma requisição no APISIX, com exemplos de plugins e a prioridade de cada um. */
 export const FASES: readonly { fase: string; plugins: string }[] = [
-  { fase: 'rewrite', plugins: 'proxy-rewrite (1008), key-auth (2500), jwt-auth (2510), openid-connect (2599)' },
-  { fase: 'access', plugins: 'limit-req (1001), limit-count (1002), limit-conn (1003), opa (2001), api-breaker (1005)' },
+  {
+    fase: 'rewrite',
+    plugins: 'proxy-rewrite (1008), key-auth (2500), jwt-auth (2510), openid-connect (2599)',
+  },
+  {
+    fase: 'access',
+    plugins:
+      'limit-req (1001), limit-count (1002), limit-conn (1003), opa (2001), api-breaker (1005)',
+  },
   { fase: 'header_filter / body_filter', plugins: 'response-rewrite (899), cors (4000)' },
   { fase: 'log', plugins: 'http-logger (410), prometheus (500)' },
 ];
@@ -132,7 +143,11 @@ export class PluginsPage {
   protected testar(caminho: string): Promise<void> {
     return this.executar(async () => {
       const r = await firstValueFrom(
-        this.gateway.requisicao({ metodo: 'GET', caminho, cabecalhos: { Origin: 'http://outra-origem.lab' } }),
+        this.gateway.requisicao({
+          metodo: 'GET',
+          caminho,
+          cabecalhos: { Origin: 'http://outra-origem.lab' },
+        }),
       );
       this.resposta.set(r.dados);
     });

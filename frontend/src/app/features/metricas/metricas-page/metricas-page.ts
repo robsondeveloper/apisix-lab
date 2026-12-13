@@ -48,7 +48,10 @@ export function linhasPorRota(status: readonly Serie[], latencia: readonly Serie
 }
 
 /** Junta os logs do SSE com os lidos do backend, sem repetir pelo request id, mais recentes primeiro. */
-export function juntarLogs(aoVivo: readonly LogRecebido[], lidos: readonly LogRecebido[]): LogRecebido[] {
+export function juntarLogs(
+  aoVivo: readonly LogRecebido[],
+  lidos: readonly LogRecebido[],
+): LogRecebido[] {
   const vistos = new Set<string>();
   const todos: LogRecebido[] = [];
   for (const l of [...aoVivo, ...lidos]) {
@@ -82,11 +85,15 @@ export class MetricasPage {
   protected readonly aviso = signal<string | null>(null);
   protected readonly conectado = this.eventos.conectado;
 
-  protected readonly linhas = computed(() => linhasPorRota(this.metricas()?.status ?? [], this.metricas()?.latencia ?? []));
+  protected readonly linhas = computed(() =>
+    linhasPorRota(this.metricas()?.status ?? [], this.metricas()?.latencia ?? []),
+  );
   protected readonly statusVistos = computed(() =>
     [...new Set(this.linhas().flatMap((l) => Object.keys(l.porStatus)))].sort(),
   );
-  protected readonly logs = computed(() => juntarLogs(this.eventos.logs(), this.lidos()).slice(0, 50));
+  protected readonly logs = computed(() =>
+    juntarLogs(this.eventos.logs(), this.lidos()).slice(0, 50),
+  );
 
   protected readonly numeroDe = numeroDe;
   protected readonly marcadoDe = marcadoDe;
@@ -97,7 +104,8 @@ export class MetricasPage {
     {
       endpoint: 'GET /apisix/prometheus/metrics',
       cli: 'curl -s http://localhost:29091/apisix/prometheus/metrics | grep apisix_http_status',
-      descricao: 'Formato de exposição do Prometheus: contadores e histogramas com rótulos (route, code, node…).',
+      descricao:
+        'Formato de exposição do Prometheus: contadores e histogramas com rótulos (route, code, node…).',
     },
     {
       endpoint: 'http-logger (global rule lab-logs)',
@@ -116,9 +124,14 @@ export class MetricasPage {
   }
 
   protected carregar(): void {
-    this.api.metricas().subscribe({ next: (r) => this.metricas.set(r.dados), error: (e) => this.erro.set(mensagemDeErro(e)) });
+    this.api.metricas().subscribe({
+      next: (r) => this.metricas.set(r.dados),
+      error: (e) => this.erro.set(mensagemDeErro(e)),
+    });
     this.api.logger().subscribe({ next: (r) => this.logger.set(r.dados), error: () => undefined });
-    this.api.recebidos().subscribe({ next: (r) => this.lidos.set(r.dados.logs), error: () => undefined });
+    this.api
+      .recebidos()
+      .subscribe({ next: (r) => this.lidos.set(r.dados.logs), error: () => undefined });
   }
 
   protected campoLogger<K extends keyof Logger>(chave: K, valor: Logger[K]): void {
@@ -128,7 +141,9 @@ export class MetricasPage {
   protected aplicarLogger(ativo: boolean): Promise<void> {
     return this.executar(async () => {
       const l = this.logger();
-      const r = await firstValueFrom(this.api.configurarLogger({ ativo, lote: l.lote, esperaSegundos: l.esperaSegundos }));
+      const r = await firstValueFrom(
+        this.api.configurarLogger({ ativo, lote: l.lote, esperaSegundos: l.esperaSegundos }),
+      );
       this.logger.set(r.dados);
       this.aviso.set(
         ativo
@@ -141,16 +156,24 @@ export class MetricasPage {
   /** Gera tráfego variado (200, 404 e, se a rota de auth exigir credencial, 401) para as métricas mudarem. */
   protected gerarTrafego(): Promise<void> {
     return this.executar(async () => {
-      await firstValueFrom(this.gateway.rajada({ metodo: 'GET', caminho: '/whoami/', quantidade: 10 }));
-      await firstValueFrom(this.gateway.rajada({ metodo: 'GET', caminho: '/httpbin/status/404', quantidade: 3 }));
-      await firstValueFrom(this.gateway.rajada({ metodo: 'GET', caminho: '/auth/headers', quantidade: 2 }));
+      await firstValueFrom(
+        this.gateway.rajada({ metodo: 'GET', caminho: '/whoami/', quantidade: 10 }),
+      );
+      await firstValueFrom(
+        this.gateway.rajada({ metodo: 'GET', caminho: '/httpbin/status/404', quantidade: 3 }),
+      );
+      await firstValueFrom(
+        this.gateway.rajada({ metodo: 'GET', caminho: '/auth/headers', quantidade: 2 }),
+      );
       // O APISIX agrega as métricas a cada refresh_interval (2 s no lab): lidas na hora, viriam sem este tráfego
       this.aguardando.set(true);
       await new Promise((pronto) => setTimeout(pronto, ESPERA_REFRESH_MS));
       this.aguardando.set(false);
       const r = await firstValueFrom(this.api.metricas());
       this.metricas.set(r.dados);
-      this.aviso.set('15 requisições: 10 em /whoami/, 3 em /httpbin/status/404 e 2 em /auth/headers.');
+      this.aviso.set(
+        '15 requisições: 10 em /whoami/, 3 em /httpbin/status/404 e 2 em /auth/headers.',
+      );
     });
   }
 

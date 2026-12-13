@@ -116,18 +116,24 @@ describe('Acessibilidade (axe-core)', () => {
 
   it.each(ROTAS)('%s não tem violações', { timeout: 30_000 }, async (rota) => {
     await abrir(rota);
-    expect((fixture.nativeElement as HTMLElement).querySelector('main h1')?.textContent).toBeTruthy();
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('main h1')?.textContent,
+    ).toBeTruthy();
     expect(await violacoes()).toEqual([]);
     expect(semResposta).toEqual([]);
   });
 
-  it.each(INTERACOES)('%s com os resultados na tela não tem violações', { timeout: 30_000 }, async (rota, botoes) => {
-    await abrir(rota);
-    for (const texto of botoes) await clicar(texto);
-    const tela = fixture.nativeElement as HTMLElement;
-    expect(tela.querySelector('main .resultado, main .painel + .painel')).toBeTruthy();
-    expect(tela.querySelector('main .erro-msg')).toBeNull();
-    expect(await violacoes()).toEqual([]);
-    expect(semResposta).toEqual([]);
-  });
+  it.each(INTERACOES)(
+    '%s com os resultados na tela não tem violações',
+    { timeout: 30_000 },
+    async (rota, botoes) => {
+      await abrir(rota);
+      for (const texto of botoes) await clicar(texto);
+      const tela = fixture.nativeElement as HTMLElement;
+      expect(tela.querySelector('main .resultado, main .painel + .painel')).toBeTruthy();
+      expect(tela.querySelector('main .erro-msg')).toBeNull();
+      expect(await violacoes()).toEqual([]);
+      expect(semResposta).toEqual([]);
+    },
+  );
 });

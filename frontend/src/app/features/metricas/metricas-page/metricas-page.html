@@ -1,8 +1,9 @@
 <app-pagina-cabecalho tipo="metrica" caminho="/apisix/prometheus/metrics" titulo="Observabilidade">
   <p>
-    O gateway vê todas as requisições, então é o melhor lugar para medir. O plugin <code>prometheus</code> (ligado na
-    global rule <code>lab-observabilidade</code>) conta requisições, status e latência por rota; o
-    <code>http-logger</code> manda um JSON por requisição, em lotes, ao backend, que repassa a esta tela por SSE.
+    O gateway vê todas as requisições, então é o melhor lugar para medir. O plugin
+    <code>prometheus</code> (ligado na global rule <code>lab-observabilidade</code>) conta
+    requisições, status e latência por rota; o <code>http-logger</code> manda um JSON por
+    requisição, em lotes, ao backend, que repassa a esta tela por SSE.
   </p>
 </app-pagina-cabecalho>
 
@@ -12,13 +13,20 @@
       <strong>Experimente</strong>
       <ol>
         <li>Gere tráfego e veja as contagens por rota e status mudarem.</li>
-        <li>Ligue o <code>http-logger</code> com lote 5 e gere tráfego: os logs chegam em grupos, não um a um.</li>
-        <li>Compare a latência total com a do upstream: a diferença é o custo do gateway (plugins, rede).</li>
+        <li>
+          Ligue o <code>http-logger</code> com lote 5 e gere tráfego: os logs chegam em grupos, não
+          um a um.
+        </li>
+        <li>
+          Compare a latência total com a do upstream: a diferença é o custo do gateway (plugins,
+          rede).
+        </li>
         <li>Abra o texto cru do endpoint de métricas e procure <code>apisix_http_status</code>.</li>
       </ol>
       <p class="observe">
-        <strong>Observe:</strong> métricas respondem "quanto e quão rápido" (agregado, barato); logs respondem "o que
-        aconteceu com esta requisição" (um a um, caro). O <code>X-Request-Id</code> liga um log ao que o cliente viu.
+        <strong>Observe:</strong> métricas respondem "quanto e quão rápido" (agregado, barato); logs
+        respondem "o que aconteceu com esta requisição" (um a um, caro). O
+        <code>X-Request-Id</code> liga um log ao que o cliente viu.
       </p>
     </div>
 
@@ -26,8 +34,20 @@
       <div class="painel__topo">
         <h2 class="painel__titulo" id="titulo-metricas">Por rota (Prometheus)</h2>
         <div class="acoes">
-          <button type="button" class="botao botao--mini" (click)="carregar()" [disabled]="ocupado()">Atualizar</button>
-          <button type="button" class="botao botao--mini botao--primario" (click)="gerarTrafego()" [disabled]="ocupado()">
+          <button
+            type="button"
+            class="botao botao--mini"
+            (click)="carregar()"
+            [disabled]="ocupado()"
+          >
+            Atualizar
+          </button>
+          <button
+            type="button"
+            class="botao botao--mini botao--primario"
+            (click)="gerarTrafego()"
+            [disabled]="ocupado()"
+          >
             Gerar tráfego
           </button>
         </div>
@@ -63,14 +83,21 @@
           </div>
         </dl>
         @if (linhas().length) {
-          <div class="rolagem-x" tabindex="0" role="region" aria-label="Tabela: Por rota (Prometheus)">
+          <div
+            class="rolagem-x"
+            tabindex="0"
+            role="region"
+            aria-label="Tabela: Por rota (Prometheus)"
+          >
             <table class="tabela tabela--compacta">
               <thead>
                 <tr>
                   <th scope="col">Rota</th>
                   <th scope="col">Total</th>
                   @for (s of statusVistos(); track s) {
-                    <th scope="col"><span class="status-http" [attr.data-faixa]="faixaStatus(+s)">{{ s }}</span></th>
+                    <th scope="col">
+                      <span class="status-http" [attr.data-faixa]="faixaStatus(+s)">{{ s }}</span>
+                    </th>
                   }
                   <th scope="col">Latência média</th>
                   <th scope="col">Do upstream</th>
@@ -79,13 +106,17 @@
               <tbody>
                 @for (l of linhas(); track l.rota) {
                   <tr>
-                    <td><code>{{ l.rota || '(sem rota)' }}</code></td>
+                    <td>
+                      <code>{{ l.rota || '(sem rota)' }}</code>
+                    </td>
                     <td>{{ l.total }}</td>
                     @for (s of statusVistos(); track s) {
                       <td>{{ l.porStatus[s] ?? '' }}</td>
                     }
                     <td>{{ l.latenciaMediaMs !== null ? l.latenciaMediaMs + ' ms' : '—' }}</td>
-                    <td>{{ l.latenciaUpstreamMs !== null ? l.latenciaUpstreamMs + ' ms' : '—' }}</td>
+                    <td>
+                      {{ l.latenciaUpstreamMs !== null ? l.latenciaUpstreamMs + ' ms' : '—' }}
+                    </td>
                   </tr>
                 }
               </tbody>
@@ -95,11 +126,19 @@
           <p class="vazio">Nenhuma requisição contada ainda. Gere tráfego.</p>
         }
         <label class="campo-check">
-          <input type="checkbox" [checked]="mostrarTexto()" (change)="mostrarTexto.set(marcadoDe($event))" />
+          <input
+            type="checkbox"
+            [checked]="mostrarTexto()"
+            (change)="mostrarTexto.set(marcadoDe($event))"
+          />
           Mostrar o texto cru do endpoint (truncado)
         </label>
         @if (mostrarTexto()) {
-          <pre class="bloco-codigo texto-metricas" tabindex="0" aria-label="Texto do endpoint de métricas">{{ m.texto }}</pre>
+          <pre
+            class="bloco-codigo texto-metricas"
+            tabindex="0"
+            aria-label="Texto do endpoint de métricas"
+            >{{ m.texto }}</pre>
         }
       }
     </section>
@@ -111,21 +150,56 @@
           <span class="badge" [class.badge--ok]="conectado()" [class.badge--perigo]="!conectado()">
             SSE {{ conectado() ? 'conectado' : 'desconectado' }}
           </span>
-          <span class="badge" [class.badge--ok]="logger().ativo">logger {{ logger().ativo ? 'ligado' : 'desligado' }}</span>
+          <span class="badge" [class.badge--ok]="logger().ativo"
+            >logger {{ logger().ativo ? 'ligado' : 'desligado' }}</span
+          >
         </span>
       </div>
       <div class="acoes">
         <label class="campo campo--curto">
           <span>Lote (batch_max_size)</span>
-          <input type="number" min="1" max="1000" [value]="logger().lote" (input)="campoLogger('lote', numeroDe($event, 5))" />
+          <input
+            type="number"
+            min="1"
+            max="1000"
+            [value]="logger().lote"
+            (input)="campoLogger('lote', numeroDe($event, 5))"
+          />
         </label>
         <label class="campo campo--curto">
           <span>Espera (inactive_timeout, s)</span>
-          <input type="number" min="1" max="60" [value]="logger().esperaSegundos" (input)="campoLogger('esperaSegundos', numeroDe($event, 3))" />
+          <input
+            type="number"
+            min="1"
+            max="60"
+            [value]="logger().esperaSegundos"
+            (input)="campoLogger('esperaSegundos', numeroDe($event, 3))"
+          />
         </label>
-        <button type="button" class="botao botao--primario" (click)="aplicarLogger(true)" [disabled]="ocupado()">Ligar</button>
-        <button type="button" class="botao botao--fantasma" (click)="aplicarLogger(false)" [disabled]="ocupado()">Desligar</button>
-        <button type="button" class="botao botao--fantasma" (click)="limparLogs()" [disabled]="ocupado()">Limpar</button>
+        <button
+          type="button"
+          class="botao botao--primario"
+          (click)="aplicarLogger(true)"
+          [disabled]="ocupado()"
+        >
+          Ligar
+        </button>
+        <button
+          type="button"
+          class="botao botao--fantasma"
+          (click)="aplicarLogger(false)"
+          [disabled]="ocupado()"
+        >
+          Desligar
+        </button>
+        <button
+          type="button"
+          class="botao botao--fantasma"
+          (click)="limparLogs()"
+          [disabled]="ocupado()"
+        >
+          Limpar
+        </button>
       </div>
       @if (logs().length) {
         <div class="rolagem-x" tabindex="0" role="region" aria-label="Tabela: Logs (http-logger)">
@@ -146,9 +220,17 @@
               @for (l of logs(); track l.requestId ?? $index) {
                 <tr>
                   <td>{{ formatarData(l.momento) }}</td>
-                  <td><code>{{ l.rota ?? '—' }}</code></td>
-                  <td><code>{{ l.metodo }} {{ l.uri }}</code></td>
-                  <td><span class="status-http" [attr.data-faixa]="faixaStatus(l.status)">{{ l.status ?? '—' }}</span></td>
+                  <td>
+                    <code>{{ l.rota ?? '—' }}</code>
+                  </td>
+                  <td>
+                    <code>{{ l.metodo }} {{ l.uri }}</code>
+                  </td>
+                  <td>
+                    <span class="status-http" [attr.data-faixa]="faixaStatus(l.status)">{{
+                      l.status ?? '—'
+                    }}</span>
+                  </td>
                   <td>{{ l.latenciaMs !== null ? l.latenciaMs + ' ms' : '—' }}</td>
                   <td class="mono">{{ l.upstream ?? '—' }}</td>
                   <td>{{ l.consumer ?? '—' }}</td>
@@ -169,30 +251,35 @@
 
     <h3>Prometheus</h3>
     <p>
-      O APISIX expõe contadores (<code>apisix_http_status</code>), histogramas (<code>apisix_http_latency</code>, com
-      <code>type</code> request, upstream e apisix) e medidores. Um Prometheus raspa o endpoint periodicamente e guarda a
-      série histórica; aqui o backend lê o texto na hora e agrega por rota.
+      O APISIX expõe contadores (<code>apisix_http_status</code>), histogramas
+      (<code>apisix_http_latency</code>, com
+      <code>type</code> request, upstream e apisix) e medidores. Um Prometheus raspa o endpoint
+      periodicamente e guarda a série histórica; aqui o backend lê o texto na hora e agrega por
+      rota.
     </p>
 
     <h3>Logs em lote</h3>
     <p>
       Mandar um POST por requisição derrubaria o coletor. O <code>http-logger</code> acumula até
-      <code>batch_max_size</code> entradas ou até <code>inactive_timeout</code> segundos sem tráfego, e manda o lote de uma
-      vez. Se o coletor cai, o lote é tentado de novo (<code>max_retry_count</code>) e depois descartado.
+      <code>batch_max_size</code> entradas ou até <code>inactive_timeout</code> segundos sem
+      tráfego, e manda o lote de uma vez. Se o coletor cai, o lote é tentado de novo
+      (<code>max_retry_count</code>) e depois descartado.
     </p>
 
     <h3>Correlação</h3>
     <p>
-      O <code>request-id</code> (também na global rule) põe um <code>X-Request-Id</code> na requisição ao upstream e na
-      resposta ao cliente. O mesmo id aparece no log: é assim que se segue uma requisição entre sistemas.
+      O <code>request-id</code> (também na global rule) põe um <code>X-Request-Id</code> na
+      requisição ao upstream e na resposta ao cliente. O mesmo id aparece no log: é assim que se
+      segue uma requisição entre sistemas.
     </p>
 
     <app-tabela-endpoints [endpoints]="endpoints" />
 
     <div class="callout callout--cuidado">
       <strong>Cuidado</strong>
-      Logs com corpo (<code>include_req_body</code>) e cabeçalhos levam tokens, senhas e dados pessoais para o coletor.
-      Filtre o que é registrado, e trate o endpoint de métricas como interno (ele revela rotas e volumes).
+      Logs com corpo (<code>include_req_body</code>) e cabeçalhos levam tokens, senhas e dados
+      pessoais para o coletor. Filtre o que é registrado, e trate o endpoint de métricas como
+      interno (ele revela rotas e volumes).
     </div>
   </aside>
 </div>

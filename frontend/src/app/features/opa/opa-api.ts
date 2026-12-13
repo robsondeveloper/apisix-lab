@@ -1,6 +1,12 @@
 import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
-import { EstadoOpa, PedidoPolitica, PedidoTesteOpa, Resultado, TesteOpa } from '../../core/api/modelos';
+import {
+  EstadoOpa,
+  PedidoPolitica,
+  PedidoTesteOpa,
+  Resultado,
+  TesteOpa,
+} from '../../core/api/modelos';
 
 @Service()
 export class OpaApi {

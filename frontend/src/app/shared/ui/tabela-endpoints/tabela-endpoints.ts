@@ -13,7 +13,12 @@ export interface EndpointDoc {
   selector: 'app-tabela-endpoints',
   template: `
     <h3>Endpoints usados nesta página</h3>
-    <div class="rolagem-x" tabindex="0" role="region" aria-label="Tabela: endpoints usados nesta página">
+    <div
+      class="rolagem-x"
+      tabindex="0"
+      role="region"
+      aria-label="Tabela: endpoints usados nesta página"
+    >
       <table class="tabela">
         <thead>
           <tr>

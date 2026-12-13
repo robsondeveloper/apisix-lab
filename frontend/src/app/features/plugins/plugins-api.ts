@@ -1,6 +1,12 @@
 import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
-import { EstadoPlugins, Json, PedidoGlobal, PedidoPluginsRota, Resultado } from '../../core/api/modelos';
+import {
+  EstadoPlugins,
+  Json,
+  PedidoGlobal,
+  PedidoPluginsRota,
+  Resultado,
+} from '../../core/api/modelos';
 
 @Service()
 export class PluginsApi {

@@ -25,18 +25,28 @@ export function corpoLegivel(corpo: string | null | undefined): string {
         @if (resposta().recusadaPeloGateway) {
           <span class="badge badge--alerta">respondida pelo próprio APISIX</span>
         } @else {
-          <span class="badge badge--ok">veio do upstream{{ resposta().servidor ? ' · ' + resposta().servidor : '' }}</span>
+          <span class="badge badge--ok"
+            >veio do upstream{{ resposta().servidor ? ' · ' + resposta().servidor : '' }}</span
+          >
         }
       </p>
       @if (cabecalhos().length) {
         <dl class="pares cabecalhos">
           @for (c of cabecalhos(); track c[0]) {
-            <dt><code>{{ c[0] }}</code></dt>
-            <dd><code>{{ c[1] }}</code></dd>
+            <dt>
+              <code>{{ c[0] }}</code>
+            </dt>
+            <dd>
+              <code>{{ c[1] }}</code>
+            </dd>
           }
         </dl>
       }
-      <pre class="bloco-codigo" tabindex="0" [attr.aria-label]="'Corpo da resposta ' + resposta().status">{{ corpo() }}</pre>
+      <pre
+        class="bloco-codigo"
+        tabindex="0"
+        [attr.aria-label]="'Corpo da resposta ' + resposta().status"
+        >{{ corpo() }}</pre>
     </div>
   `,
   styles: `

@@ -2,7 +2,13 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { GatewayApi } from '../../../core/api/gateway-api';
-import { Credenciais, Preparacao, RespostaGateway, SituacaoPasso, Status } from '../../../core/api/modelos';
+import {
+  Credenciais,
+  Preparacao,
+  RespostaGateway,
+  SituacaoPasso,
+  Status,
+} from '../../../core/api/modelos';
 import { ServidorStatus } from '../../../core/api/servidor-status';
 import { MODULOS } from '../../../core/modulos';
 import { mensagemDeErro } from '../../../core/util/erros';
@@ -33,7 +39,14 @@ export function chavesPorTipo(porTipo: Record<string, number>): { tipo: string; 
 
 @Component({
   selector: 'app-inicio-page',
-  imports: [PaginaCabecalho, TabelaEndpoints, TipoTag, RouterLink, BotaoCopiar, RespostaGatewayView],
+  imports: [
+    PaginaCabecalho,
+    TabelaEndpoints,
+    TipoTag,
+    RouterLink,
+    BotaoCopiar,
+    RespostaGatewayView,
+  ],
   templateUrl: './inicio-page.html',
   styleUrl: './inicio-page.scss',
   host: { class: 'pagina', 'data-tipo': 'sistema' },
@@ -60,7 +73,11 @@ export class InicioPage {
     const p = this.preparacao();
     if (!p) return null;
     const contar = (s: SituacaoPasso) => p.dados.passos.filter((x) => x.situacao === s).length;
-    return { criados: contar('CRIADO'), atualizados: contar('ATUALIZADO'), existiam: contar('JA_EXISTIA') };
+    return {
+      criados: contar('CRIADO'),
+      atualizados: contar('ATUALIZADO'),
+      existiam: contar('JA_EXISTIA'),
+    };
   });
 
   protected readonly endpoints: EndpointDoc[] = [
@@ -72,7 +89,8 @@ export class InicioPage {
     {
       endpoint: 'GET /apisix/admin/routes',
       cli: 'curl -s -H "X-API-KEY: $APISIX_ADMIN_KEY" http://localhost:39180/apisix/admin/routes | jq \'.list[].value.id\'',
-      descricao: 'Rotas, no formato v3: {total, list:[{key, value}]}. Vale para upstreams, consumers…',
+      descricao:
+        'Rotas, no formato v3: {total, list:[{key, value}]}. Vale para upstreams, consumers…',
     },
     {
       endpoint: 'GET /v1/healthcheck (Control API)',
@@ -88,7 +106,9 @@ export class InicioPage {
 
   constructor() {
     this.carregar();
-    this.api.credenciais().subscribe({ next: (r) => this.credenciais.set(r.dados), error: () => undefined });
+    this.api
+      .credenciais()
+      .subscribe({ next: (r) => this.credenciais.set(r.dados), error: () => undefined });
   }
 
   protected carregar(): void {
@@ -110,7 +130,9 @@ export class InicioPage {
   protected async whoami(): Promise<void> {
     this.erro.set(null);
     try {
-      const r = await firstValueFrom(this.gateway.requisicao({ metodo: 'GET', caminho: '/whoami/' }));
+      const r = await firstValueFrom(
+        this.gateway.requisicao({ metodo: 'GET', caminho: '/whoami/' }),
+      );
       this.resposta.set(r.dados);
     } catch (e) {
       this.erro.set(mensagemDeErro(e));
@@ -130,7 +152,10 @@ export class InicioPage {
     await this.executar('Recriar do zero', () => firstValueFrom(this.api.recriar()));
   }
 
-  private async executar(titulo: string, acao: () => Promise<{ dados: Preparacao }>): Promise<void> {
+  private async executar(
+    titulo: string,
+    acao: () => Promise<{ dados: Preparacao }>,
+  ): Promise<void> {
     this.ocupado.set(true);
     this.erro.set(null);
     this.preparacao.set(null);

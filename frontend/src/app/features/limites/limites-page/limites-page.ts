@@ -1,7 +1,13 @@
 import { Component, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { GatewayApi } from '../../../core/api/gateway-api';
-import { ChaveValkey, EstadoLimites, PedidoLimites, PluginLimite, Rajada } from '../../../core/api/modelos';
+import {
+  ChaveValkey,
+  EstadoLimites,
+  PedidoLimites,
+  PluginLimite,
+  Rajada,
+} from '../../../core/api/modelos';
 import { mensagemDeErro } from '../../../core/util/erros';
 import { marcadoDe, numeroDe, valorDe } from '../../../core/util/eventos-dom';
 import { faixaStatus, formatarDuracao } from '../../../core/util/formatos';
@@ -64,7 +70,8 @@ export class LimitesPage {
     {
       endpoint: 'limit-req',
       cli: '{"limit-req":{"rate":1,"burst":2,"key":"remote_addr","nodelay":false}}',
-      descricao: 'Leaky bucket: taxa constante; o excedente dentro do burst espera, o resto recebe 429.',
+      descricao:
+        'Leaky bucket: taxa constante; o excedente dentro do burst espera, o resto recebe 429.',
     },
     {
       endpoint: 'limit-conn',
@@ -105,7 +112,10 @@ export class LimitesPage {
     });
   }
 
-  protected campo<K extends keyof PedidoLimites>(chave: K, valor: Required<PedidoLimites>[K]): void {
+  protected campo<K extends keyof PedidoLimites>(
+    chave: K,
+    valor: Required<PedidoLimites>[K],
+  ): void {
     this.form.update((f) => ({ ...f, [chave]: valor }));
     if (chave === 'plugin') this.concorrentes.set(concorrentesPara(valor as PluginLimite));
   }

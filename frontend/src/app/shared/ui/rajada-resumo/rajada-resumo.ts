@@ -25,7 +25,9 @@ export function fatias(contagem: Record<string, number>): Fatia[] {
         <span class="resultado__rotulo">{{ rotulo() }}</span>
         <span>{{ rajada().total }} requisições em {{ duracao() }}</span>
         @for (s of status(); track s.nome) {
-          <span class="status-http" [attr.data-faixa]="faixa(s.nome)">{{ s.nome }} × {{ s.total }}</span>
+          <span class="status-http" [attr.data-faixa]="faixa(s.nome)"
+            >{{ s.nome }} × {{ s.total }}</span
+          >
         }
       </p>
       @if (servidores().length) {
@@ -34,7 +36,9 @@ export function fatias(contagem: Record<string, number>): Fatia[] {
             <div class="barra">
               <dt>{{ s.nome }}</dt>
               <dd>
-                <span class="barra__trilho" aria-hidden="true"><span class="barra__valor" [style.width.%]="s.pct"></span></span>
+                <span class="barra__trilho" aria-hidden="true"
+                  ><span class="barra__valor" [style.width.%]="s.pct"></span
+                ></span>
                 <span class="mono">{{ s.total }} ({{ s.pct }}%)</span>
               </dd>
             </div>
@@ -43,7 +47,11 @@ export function fatias(contagem: Record<string, number>): Fatia[] {
       }
       <ol class="sequencia" aria-label="Status de cada requisição, na ordem">
         @for (r of rajada().respostas; track $index) {
-          <li class="status-http" [attr.data-faixa]="faixa(r.status)" [attr.title]="r.servidor ?? ''">
+          <li
+            class="status-http"
+            [attr.data-faixa]="faixa(r.status)"
+            [attr.title]="r.servidor ?? ''"
+          >
             {{ r.status }}{{ r.servidor ? ' ' + r.servidor : '' }}
           </li>
         }

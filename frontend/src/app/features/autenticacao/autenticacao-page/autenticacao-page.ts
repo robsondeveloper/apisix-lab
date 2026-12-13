@@ -23,7 +23,10 @@ export const PERSONAS = ['ana', 'bruno', 'carla'] as const;
 export type Credencial = 'nenhuma' | 'apikey' | 'basic' | 'jwt' | 'keycloak';
 
 /** Cabeçalhos da requisição de teste para a credencial escolhida (os valores do lab são fixos e didáticos). */
-export function cabecalhosPara(credencial: Credencial, token: string | null): Record<string, string> {
+export function cabecalhosPara(
+  credencial: Credencial,
+  token: string | null,
+): Record<string, string> {
   switch (credencial) {
     case 'apikey':
       return { apikey: 'chave-da-ana' };
@@ -39,7 +42,11 @@ export function cabecalhosPara(credencial: Credencial, token: string | null): Re
 
 /** Contagem de status em uma linha: "200 × 10". */
 export function status(contagem: Record<string, number>): string {
-  return Object.entries(contagem).map(([s, n]) => `${s} × ${n}`).join(', ') || '—';
+  return (
+    Object.entries(contagem)
+      .map(([s, n]) => `${s} × ${n}`)
+      .join(', ') || '—'
+  );
 }
 
 /** Credencial que combina com o modo da rota. */
@@ -66,7 +73,11 @@ export class AutenticacaoPage {
 
   protected readonly personas = PERSONAS;
   protected readonly estado = signal<EstadoAutenticacao | null>(null);
-  protected readonly form = signal<PedidoAutenticacao>({ modo: 'key-auth', validacao: 'jwks', esconderCredencial: true });
+  protected readonly form = signal<PedidoAutenticacao>({
+    modo: 'key-auth',
+    validacao: 'jwks',
+    esconderCredencial: true,
+  });
   protected readonly credencial = signal<Credencial>('apikey');
   protected readonly expira = signal(300);
   protected readonly persona = signal<string>('ana');
@@ -80,7 +91,11 @@ export class AutenticacaoPage {
   protected readonly aviso = signal<string | null>(null);
 
   protected readonly tokenAtual = computed(() =>
-    this.credencial() === 'jwt' ? (this.jwtApp()?.token ?? null) : this.credencial() === 'keycloak' ? (this.tokenKeycloak()?.token ?? null) : null,
+    this.credencial() === 'jwt'
+      ? (this.jwtApp()?.token ?? null)
+      : this.credencial() === 'keycloak'
+        ? (this.tokenKeycloak()?.token ?? null)
+        : null,
   );
 
   protected readonly valorDe = valorDe;
@@ -92,7 +107,8 @@ export class AutenticacaoPage {
     {
       endpoint: 'key-auth',
       cli: 'curl -s -H "apikey: chave-da-ana" http://localhost:39080/auth/headers',
-      descricao: 'A chave identifica o consumer lab-ana; hide_credentials tira o cabeçalho antes do upstream.',
+      descricao:
+        'A chave identifica o consumer lab-ana; hide_credentials tira o cabeçalho antes do upstream.',
     },
     {
       endpoint: 'basic-auth',
@@ -107,7 +123,8 @@ export class AutenticacaoPage {
     {
       endpoint: 'PUT /apisix/admin/consumers/lab-ana',
       cli: 'curl -s -H "X-API-KEY: $APISIX_ADMIN_KEY" http://localhost:39180/apisix/admin/consumers/lab-ana',
-      descricao: 'Consumer com key-auth e basic-auth. O GET devolve as credenciais decifradas: o etcd guarda $ENC$.',
+      descricao:
+        'Consumer com key-auth e basic-auth. O GET devolve as credenciais decifradas: o etcd guarda $ENC$.',
     },
   ];
 
@@ -119,14 +136,21 @@ export class AutenticacaoPage {
     this.api.estado().subscribe({
       next: (r) => {
         this.estado.set(r.dados);
-        this.form.set({ modo: r.dados.modo, validacao: r.dados.validacao ?? 'jwks', esconderCredencial: r.dados.esconderCredencial });
+        this.form.set({
+          modo: r.dados.modo,
+          validacao: r.dados.validacao ?? 'jwks',
+          esconderCredencial: r.dados.esconderCredencial,
+        });
         this.credencial.set(credencialDoModo(r.dados.modo));
       },
       error: (e) => this.erro.set(mensagemDeErro(e)),
     });
   }
 
-  protected campo<K extends keyof PedidoAutenticacao>(chave: K, valor: PedidoAutenticacao[K]): void {
+  protected campo<K extends keyof PedidoAutenticacao>(
+    chave: K,
+    valor: PedidoAutenticacao[K],
+  ): void {
     this.form.update((f) => ({ ...f, [chave]: valor }));
   }
 
@@ -165,7 +189,8 @@ export class AutenticacaoPage {
 
   protected pedirToken(curto: boolean): Promise<void> {
     return this.executar(async () => {
-      if (curto) this.aguardando.set('Pedindo um token de 5 s e esperando ele vencer (cerca de 7 s)…');
+      if (curto)
+        this.aguardando.set('Pedindo um token de 5 s e esperando ele vencer (cerca de 7 s)…');
       const r = await firstValueFrom(this.api.tokenKeycloak({ usuario: this.persona(), curto }));
       this.tokenKeycloak.set({ ...r.dados, curto });
       this.credencial.set('keycloak');

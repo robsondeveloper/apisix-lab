@@ -122,10 +122,11 @@
     } @empty {
       <p class="vazio">
         Faça qualquer ação numa página: cada chamada à API do lab aparece aqui com as requisições
-        exatas que o backend enviou à Admin API, ao gateway, ao etcd e aos demais, o comando equivalente
-        (<code>curl</code>, <code>etcdctl</code>, <code>valkey-cli</code>) e quanto tempo levou. O que o
-        APISIX envia sozinho ao backend (lotes do http-logger, cópias do proxy-mirror) também chega aqui.
-        Segredos e tokens aparecem mascarados (<code>eyJh••••</code>).
+        exatas que o backend enviou à Admin API, ao gateway, ao etcd e aos demais, o comando
+        equivalente (<code>curl</code>, <code>etcdctl</code>, <code>valkey-cli</code>) e quanto
+        tempo levou. O que o APISIX envia sozinho ao backend (lotes do http-logger, cópias do
+        proxy-mirror) também chega aqui. Segredos e tokens aparecem mascarados
+        (<code>eyJh••••</code>).
       </p>
     }
   </div>

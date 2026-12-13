@@ -1,8 +1,13 @@
-<app-pagina-cabecalho tipo="upstream" caminho="/apisix/admin/upstreams/lab-whoami" titulo="Balanceamento e health checks">
+<app-pagina-cabecalho
+  tipo="upstream"
+  caminho="/apisix/admin/upstreams/lab-whoami"
+  titulo="Balanceamento e health checks"
+>
   <p>
-    O <strong>upstream</strong> <code>lab-whoami</code> tem dois nós, <code>whoami-v1</code> e <code>whoami-v2</code>,
-    que respondem com o próprio nome. O algoritmo de balanceamento escolhe um nó por requisição; o
-    <strong>health check</strong> tira do rodízio quem não responde e o devolve quando volta.
+    O <strong>upstream</strong> <code>lab-whoami</code> tem dois nós, <code>whoami-v1</code> e
+    <code>whoami-v2</code>, que respondem com o próprio nome. O algoritmo de balanceamento escolhe
+    um nó por requisição; o <strong>health check</strong> tira do rodízio quem não responde e o
+    devolve quando volta.
   </p>
 </app-pagina-cabecalho>
 
@@ -12,21 +17,25 @@
       <strong>Experimente</strong>
       <ol>
         <li>Pesos 3:1, aplique e dispare 20 requisições: 15 e 5.</li>
-        <li><code>chash</code> por <code>X-Cliente</code>: o mesmo cliente cai sempre no mesmo nó; troque o nome e veja mudar.</li>
         <li>
-          Sem health check, rode <code>{{ comandoParar }}</code> (o container congela, mas o nome continua resolvendo) e
-          dispare: cada requisição que cai no v2 espera 5 s e só então vai ao v1
-          (<code>X-APISIX-Upstream-Status: 504, 200</code>).
+          <code>chash</code> por <code>X-Cliente</code>: o mesmo cliente cai sempre no mesmo nó;
+          troque o nome e veja mudar.
         </li>
         <li>
-          Ligue o health check ativo, clique em <em>Acompanhar os nós</em> e congele de novo: o v2 vira
-          <code>unhealthy</code> em segundos e a rajada só vê o v1, rápido. <code>{{ comandoIniciar }}</code> e ele volta
-          sozinho.
+          Sem health check, rode <code>{{ comandoParar }}</code> (o container congela, mas o nome
+          continua resolvendo) e dispare: cada requisição que cai no v2 espera 5 s e só então vai ao
+          v1 (<code>X-APISIX-Upstream-Status: 504, 200</code>).
+        </li>
+        <li>
+          Ligue o health check ativo, clique em <em>Acompanhar os nós</em> e congele de novo: o v2
+          vira <code>unhealthy</code> em segundos e a rajada só vê o v1, rápido.
+          <code>{{ comandoIniciar }}</code> e ele volta sozinho.
         </li>
       </ol>
       <p class="observe">
-        <strong>Observe:</strong> o health check passivo usa o tráfego real (respostas 5xx, conexões recusadas); o ativo
-        sonda <code>/health</code> mesmo sem tráfego, e é ele quem traz o nó de volta.
+        <strong>Observe:</strong> o health check passivo usa o tráfego real (respostas 5xx, conexões
+        recusadas); o ativo sonda <code>/health</code> mesmo sem tráfego, e é ele quem traz o nó de
+        volta.
       </p>
     </div>
 
@@ -46,32 +55,63 @@
         </label>
         <label class="campo campo--curto">
           <span>Peso do v1</span>
-          <input type="number" min="0" max="100" [value]="form().pesoV1" (input)="campo('pesoV1', numeroDe($event))" />
+          <input
+            type="number"
+            min="0"
+            max="100"
+            [value]="form().pesoV1"
+            (input)="campo('pesoV1', numeroDe($event))"
+          />
         </label>
         <label class="campo campo--curto">
           <span>Peso do v2</span>
-          <input type="number" min="0" max="100" [value]="form().pesoV2" (input)="campo('pesoV2', numeroDe($event))" />
+          <input
+            type="number"
+            min="0"
+            max="100"
+            [value]="form().pesoV2"
+            (input)="campo('pesoV2', numeroDe($event))"
+          />
         </label>
         @if (form().tipo === 'chash') {
           <label class="campo">
             <span>Chave do hash</span>
             <select [value]="form().chave" (change)="campo('chave', chaveDe($event))">
-              <option value="remote_addr" [selected]="form().chave === 'remote_addr'">remote_addr (IP do cliente)</option>
-              <option value="http_x_cliente" [selected]="form().chave === 'http_x_cliente'">cabeçalho X-Cliente</option>
+              <option value="remote_addr" [selected]="form().chave === 'remote_addr'">
+                remote_addr (IP do cliente)
+              </option>
+              <option value="http_x_cliente" [selected]="form().chave === 'http_x_cliente'">
+                cabeçalho X-Cliente
+              </option>
             </select>
           </label>
         }
         <label class="campo-check">
-          <input type="checkbox" [checked]="form().healthCheckAtivo" (change)="campo('healthCheckAtivo', marcadoDe($event))" />
+          <input
+            type="checkbox"
+            [checked]="form().healthCheckAtivo"
+            (change)="campo('healthCheckAtivo', marcadoDe($event))"
+          />
           Health check ativo (GET /health a cada 1 s)
         </label>
         <label class="campo-check">
-          <input type="checkbox" [checked]="form().healthCheckPassivo" (change)="campo('healthCheckPassivo', marcadoDe($event))" />
+          <input
+            type="checkbox"
+            [checked]="form().healthCheckPassivo"
+            (change)="campo('healthCheckPassivo', marcadoDe($event))"
+          />
           Health check passivo (pelo tráfego; liga o ativo junto)
         </label>
       </div>
       <div class="acoes acoes--rodape">
-        <button type="button" class="botao botao--primario" (click)="aplicar()" [disabled]="ocupado()">Aplicar</button>
+        <button
+          type="button"
+          class="botao botao--primario"
+          (click)="aplicar()"
+          [disabled]="ocupado()"
+        >
+          Aplicar
+        </button>
       </div>
       <div class="mensagens" aria-live="polite">
         @if (erro(); as mensagem) {
@@ -94,7 +134,14 @@
             <input type="text" [value]="cliente()" (input)="cliente.set(valorDe($event))" />
           </label>
         }
-        <button type="button" class="botao botao--primario" (click)="disparar()" [disabled]="ocupado()">Disparar 20</button>
+        <button
+          type="button"
+          class="botao botao--primario"
+          (click)="disparar()"
+          [disabled]="ocupado()"
+        >
+          Disparar 20
+        </button>
       </div>
       <div aria-live="polite">
         @if (rajada(); as r) {
@@ -107,8 +154,15 @@
       <div class="painel__topo">
         <h2 class="painel__titulo" id="titulo-nos">Estado dos nós (Control API)</h2>
         <div class="acoes">
-          <button type="button" class="botao botao--mini" (click)="carregar(false)">Atualizar</button>
-          <button type="button" class="botao botao--mini" (click)="alternarAcompanhamento()" [attr.aria-pressed]="acompanhando()">
+          <button type="button" class="botao botao--mini" (click)="carregar(false)">
+            Atualizar
+          </button>
+          <button
+            type="button"
+            class="botao botao--mini"
+            (click)="alternarAcompanhamento()"
+            [attr.aria-pressed]="acompanhando()"
+          >
             {{ acompanhando() ? 'Parar de acompanhar' : 'Acompanhar os nós' }}
           </button>
         </div>
@@ -120,7 +174,12 @@
         <code>{{ comandoIniciar }}</code>
       </div>
       @if (estado()?.nos?.length) {
-        <div class="rolagem-x" tabindex="0" role="region" aria-label="Tabela: Estado dos nós (Control API)">
+        <div
+          class="rolagem-x"
+          tabindex="0"
+          role="region"
+          aria-label="Tabela: Estado dos nós (Control API)"
+        >
           <table class="tabela tabela--compacta">
             <thead>
               <tr>
@@ -136,10 +195,16 @@
             <tbody>
               @for (n of estado()!.nos; track n.no) {
                 <tr>
-                  <td><code>{{ n.no }}</code></td>
+                  <td>
+                    <code>{{ n.no }}</code>
+                  </td>
                   <td class="mono">{{ n.ip ?? '—' }}</td>
                   <td>
-                    <span class="badge" [class.badge--ok]="n.estado === 'healthy'" [class.badge--perigo]="n.estado.includes('unhealthy')">
+                    <span
+                      class="badge"
+                      [class.badge--ok]="n.estado === 'healthy'"
+                      [class.badge--perigo]="n.estado.includes('unhealthy')"
+                    >
                       {{ n.estado }}
                     </span>
                   </td>
@@ -154,8 +219,8 @@
         </div>
       } @else {
         <p class="vazio">
-          Sem health check (ou sem tráfego desde que ele foi ligado), o APISIX não cria o checker e a Control API não tem
-          nada a mostrar. Ligue o ativo e dispare uma rajada.
+          Sem health check (ou sem tráfego desde que ele foi ligado), o APISIX não cria o checker e
+          a Control API não tem nada a mostrar. Ligue o ativo e dispare uma rajada.
         </p>
       }
     </section>
@@ -166,33 +231,35 @@
 
     <h3>Os algoritmos</h3>
     <p>
-      <strong>roundrobin</strong> ponderado é determinístico: com pesos 3:1, a cada 4 requisições 3 vão ao v1.
-      <strong>chash</strong> mapeia uma chave (IP, cabeçalho, cookie) sempre ao mesmo nó: afinidade sem sessão
-      compartilhada. <strong>least_conn</strong> escolhe quem tem menos conexões abertas e <strong>ewma</strong>, quem
-      tem a menor latência recente.
+      <strong>roundrobin</strong> ponderado é determinístico: com pesos 3:1, a cada 4 requisições 3
+      vão ao v1. <strong>chash</strong> mapeia uma chave (IP, cabeçalho, cookie) sempre ao mesmo nó:
+      afinidade sem sessão compartilhada. <strong>least_conn</strong> escolhe quem tem menos
+      conexões abertas e <strong>ewma</strong>, quem tem a menor latência recente.
     </p>
 
     <h3>Ativo × passivo</h3>
     <p>
-      O <strong>ativo</strong> sonda cada nó em intervalo fixo; o <strong>passivo</strong> conta falhas nas respostas reais.
-      O passivo só marca nós como doentes: sem sondagem, nada o traria de volta, por isso o APISIX exige o ativo junto.
+      O <strong>ativo</strong> sonda cada nó em intervalo fixo; o <strong>passivo</strong> conta
+      falhas nas respostas reais. O passivo só marca nós como doentes: sem sondagem, nada o traria
+      de volta, por isso o APISIX exige o ativo junto.
     </p>
 
     <h3>Retries</h3>
     <p>
-      Quando um nó falha (conexão recusada ou timeout), o APISIX tenta o próximo (<code>retries</code>, padrão = número de
-      nós - 1). Por isso, sem health check, o nó travado aparece como lentidão (o timeout de 5 s do upstream + o retry),
-      não como erro. O health check tira o nó do rodízio e acaba com a espera.
+      Quando um nó falha (conexão recusada ou timeout), o APISIX tenta o próximo
+      (<code>retries</code>, padrão = número de nós - 1). Por isso, sem health check, o nó travado
+      aparece como lentidão (o timeout de 5 s do upstream + o retry), não como erro. O health check
+      tira o nó do rodízio e acaba com a espera.
     </p>
 
     <app-tabela-endpoints [endpoints]="endpoints" />
 
     <div class="callout callout--cuidado">
       <strong>Cuidado</strong>
-      Nós por nome (<code>whoami-v2</code>) são resolvidos por DNS e ficam em cache (<code>dns_resolver_valid</code>, 5 s no
-      lab). Por isso <code>docker compose stop</code> não serve para o teste: o nome some do DNS do Docker e o APISIX
-      simplesmente tira o nó da lista. O <code>pause</code> imita o caso difícil, um nó que aceita a conexão e não
-      responde.
+      Nós por nome (<code>whoami-v2</code>) são resolvidos por DNS e ficam em cache
+      (<code>dns_resolver_valid</code>, 5 s no lab). Por isso <code>docker compose stop</code> não
+      serve para o teste: o nome some do DNS do Docker e o APISIX simplesmente tira o nó da lista. O
+      <code>pause</code> imita o caso difícil, um nó que aceita a conexão e não responde.
     </div>
   </aside>
 </div>
