@@ -1,0 +1,33 @@
+# ---------------------------------------------------------------------------
+# Desenvolvimento local: a infra no Docker; backend (./mvnw quarkus:dev) e frontend (npm start) na máquina.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d \
+#     etcd apisix valkey opa keycloak whoami-v1 whoami-v2 httpbin
+#
+# O que muda em relação ao compose completo:
+# - etcd, Valkey, OPA e a Control API do APISIX ganham portas no 127.0.0.1 (no compose completo só o
+#   backend, dentro da rede, fala com eles). São as portas do application.properties (perfil padrão).
+# - O APISIX continua mandando o http-logger e o proxy-mirror para http://backend:28480: aqui o nome
+#   "backend" aponta para a máquina (host-gateway), onde o quarkus:dev escuta na 28480.
+# - O openid-connect busca o discovery do Keycloak de dentro do container, e o "iss" dos tokens precisa
+#   ser o mesmo dos dois lados: rode o backend com KEYCLOAK_URL=http://keycloak:38401 e acrescente
+#   "127.0.0.1 keycloak" ao /etc/hosts da máquina (ver README, "Desenvolvimento local").
+# ---------------------------------------------------------------------------
+services:
+  etcd:
+    ports:
+      - "127.0.0.1:22379:2379"
+
+  apisix:
+    ports:
+      - "127.0.0.1:39090:9090"   # Control API (no compose completo, só na rede interna)
+    extra_hosts:
+      - "backend:host-gateway"
+
+  valkey:
+    ports:
+      - "127.0.0.1:46379:6379"
+
+  opa:
+    ports:
+      - "127.0.0.1:38181:8181"

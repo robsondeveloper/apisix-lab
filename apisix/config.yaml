@@ -1,0 +1,101 @@
+# ---------------------------------------------------------------------------
+# APISIX Lab — configuração do Apache APISIX 3.21.0
+#
+# Montado (somente leitura) em /usr/local/apisix/conf/config.yaml. Este arquivo só traz o que
+# muda em relação aos padrões, que ficam em /usr/local/apisix/apisix/cli/config.lua dentro da
+# imagem:  docker exec apisix-lab-apisix cat /usr/local/apisix/apisix/cli/config.lua
+#
+# Rotas, upstreams, consumers e plugins NÃO ficam aqui: ficam no etcd e mudam pela Admin API,
+# sem reload. Este arquivo é lido uma vez, na subida.
+# ---------------------------------------------------------------------------
+
+apisix:
+  # Porta do gateway (plano de dados). Mesma porta dentro e fora do container (127.0.0.1:39080):
+  # os cabeçalhos X-Forwarded-Port e os redirects que o APISIX monta batem com o que o navegador vê.
+  node_listen: 39080
+
+  # Control API: health checks dos upstreams, schemas e rotas carregadas na memória dos workers.
+  # Escuta em 0.0.0.0 para o backend ler (http://apisix:9090), mas a porta NÃO é publicada no host.
+  enable_control: true
+  control:
+    ip: 0.0.0.0
+    port: 9090
+
+  # Nós de upstream por nome (whoami-v1, httpbin) são resolvidos pelo APISIX e guardados em cache.
+  # 5 s: depois de "docker compose up --force-recreate whoami-v2" (IP novo) o nó volta logo.
+  # O padrão é usar o TTL do próprio registro DNS.
+  dns_resolver_valid: 5
+
+  # Devolve ao cliente o cabeçalho X-APISIX-Upstream-Status com o status que o UPSTREAM respondeu
+  # ("200", ou "504, 502" quando houve retries). Sem o cabeçalho, quem respondeu foi o próprio gateway
+  # (401 do key-auth, 429 do limit-count, 503 do api-breaker…). O lab usa isso para mostrar quem respondeu.
+  # Em produção normalmente fica desligado (revela detalhes do upstream).
+  show_upstream_status_in_response_header: true
+
+  # A porta TLS padrão (9443) fica ligada dentro do container, mas não é publicada: o lab é todo HTTP.
+  # Em produção o gateway termina TLS (objetos /apisix/admin/ssls ou cert-manager).
+
+nginx_config:
+  # Padrão "auto" = um worker por CPU (8 num laptop). Dois bastam e economizam RAM no Docker Desktop.
+  # Com dois workers ainda dá para ver que o limit-count "local" é compartilhado entre workers
+  # (lua_shared_dict), e que só o "redis" vale entre instâncias diferentes do APISIX.
+  worker_processes: 2
+  # "warn" (padrão) é verboso na subida (lista todos os plugins carregados); "error" deixa o log legível.
+  error_log_level: error
+
+deployment:
+  # traditional = o mesmo processo é plano de controle (Admin API) e plano de dados (gateway).
+  # Em produção dá para separar: role "control_plane" só com a Admin API e "data_plane" só com o gateway.
+  role: traditional
+  role_traditional:
+    # A configuração vem do etcd. A alternativa "yaml" (standalone) lê um apisix.yaml do disco
+    # e não tem Admin API: é o modo GitOps puro (exercício 3 do README).
+    config_provider: etcd
+
+  admin:
+    # Chave FIXA de estudo, enviada no cabeçalho X-API-KEY. Se ficar vazia, o APISIX gera uma
+    # aleatória e a grava de volta neste arquivo (aqui somente leitura) — e o backend perde o acesso.
+    # O backend recebe a mesma chave pela variável APISIX_ADMIN_KEY no docker-compose.yml.
+    # APENAS PARA ESTUDO: em produção a chave vem de um cofre (OpenBao) e é trocada periodicamente.
+    admin_key:
+      - name: admin
+        key: lab-admin-key-estudo
+        role: admin
+
+    # Por padrão só 127.0.0.0/24 chega à Admin API: o backend (outro IP da rede do compose)
+    # receberia 403. Liberamos as faixas privadas (RFC 1918), onde ficam as redes do Docker e o
+    # gateway que traz as requisições do host. A porta só é publicada em 127.0.0.1.
+    allow_admin:
+      - 127.0.0.0/8
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+
+    # Admin API em todas as interfaces do container, na mesma porta publicada (39180).
+    # A UI embutida fica em http://localhost:39180/ui/ (enable_admin_ui, ligado por padrão).
+    admin_listen:
+      ip: 0.0.0.0
+      port: 39180
+
+  etcd:
+    # Um nó só, sem TLS e sem autenticação (APENAS PARA ESTUDO). Em produção: três nós, TLS mútuo e usuário.
+    host:
+      - http://etcd:2379
+    # Tudo do APISIX fica sob esta chave: /apisix/routes/<id>, /apisix/upstreams/<id>, /apisix/consumers/<nome>…
+    prefix: /apisix
+    # Segundos esperando o etcd na subida antes de desistir (o compose já espera o healthcheck dele).
+    startup_retry: 5
+
+plugin_attr:
+  prometheus:
+    # Exportador de métricas numa porta própria (29091), fora do gateway: as métricas não ficam
+    # expostas para quem chama a API. Publicada em 127.0.0.1:29091 para o aluno abrir no navegador.
+    export_addr:
+      ip: 0.0.0.0
+      port: 29091
+    # Os workers agregam as métricas a cada refresh_interval segundos (padrão 15). 2 s deixa o
+    # módulo 10 responder quase na hora; em produção o Prometheus coleta a cada 15–60 s mesmo.
+    refresh_interval: 2
+
+# A lista "plugins:" NÃO é declarada de propósito: ela substituiria a lista padrão inteira
+# (mais de 100 plugins) e qualquer plugin esquecido viraria "unknown plugin" na Admin API.

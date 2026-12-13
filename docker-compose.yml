@@ -1,0 +1,227 @@
+# ---------------------------------------------------------------------------
+# APISIX Lab — sobe tudo com:  docker compose up -d --build
+#
+# Portas (todas fora do padrão para não conflitar com outros containers):
+#   Gateway      39080  (padrão seria 9080)  → http://localhost:39080/whoami/
+#   Admin API    39180  (padrão seria 9180)  → http://localhost:39180/apisix/admin/routes (X-API-KEY) e UI em /ui/
+#   Prometheus   29091  (padrão seria 9091)  → http://localhost:29091/apisix/prometheus/metrics
+#   Keycloak     38401  (padrão seria 8080)  → console admin: http://localhost:38401 (admin / admin)
+#   Backend      28480  (padrão seria 8080)  → Swagger: http://localhost:28480/q/swagger-ui
+#   Frontend     24600  (padrão seria 4200)  → http://localhost:24600
+#
+# Só na rede interna (não publicados): etcd 2379, Control API do APISIX 9090, Valkey 6379, OPA 8181,
+# whoami-v1/whoami-v2 80 e httpbin 8080. O aluno chega a eles com "docker exec" (a CLI equivalente
+# de cada tela já vem nesse formato).
+# As portas são publicadas apenas em 127.0.0.1 (só esta máquina acessa).
+#
+# Ordem de subida: etcd, valkey, opa, keycloak, upstreams → apisix → backend (prepara tudo) → frontend.
+# ---------------------------------------------------------------------------
+name: apisix-lab
+
+services:
+  etcd:
+    # Imagem oficial do projeto (NÃO Bitnami). Um nó só, sem TLS e sem autenticação (APENAS PARA ESTUDO).
+    image: quay.io/coreos/etcd:v3.7.4
+    container_name: apisix-lab-etcd
+    command:
+      - etcd
+      - --name=etcd
+      - --data-dir=/etcd-data
+      # Escuta em todas as interfaces do container e anuncia o nome interno do compose
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://etcd:2379
+      - --listen-peer-urls=http://0.0.0.0:2380
+      - --initial-advertise-peer-urls=http://etcd:2380
+      - --initial-cluster=etcd=http://etcd:2380
+      # Compacta o histórico de revisões a cada hora (sem isso o banco só cresce)
+      - --auto-compaction-retention=1
+      - --log-level=warn
+    volumes:
+      # A configuração do gateway (rotas, upstreams, consumers…) sobrevive a restarts e a "docker compose restart apisix"
+      - etcd-dados:/etcd-data
+    environment:
+      TZ: America/Cuiaba
+    healthcheck:
+      # A imagem é mínima, mas traz o etcdctl: o exec dispensa shell
+      test: ["CMD", "etcdctl", "--endpoints=http://127.0.0.1:2379", "endpoint", "health"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+    restart: unless-stopped
+
+  apisix:
+    image: apache/apisix:3.21.0-debian
+    container_name: apisix-lab-apisix
+    volumes:
+      - ./apisix/config.yaml:/usr/local/apisix/conf/config.yaml:ro
+    ports:
+      # Mesma porta dentro e fora (node_listen e admin_listen no config.yaml)
+      - "127.0.0.1:39080:39080"   # gateway
+      - "127.0.0.1:39180:39180"   # Admin API (+ UI em /ui/)
+      - "127.0.0.1:29091:29091"   # exportador Prometheus
+    environment:
+      TZ: America/Cuiaba
+    depends_on:
+      etcd:
+        condition: service_healthy
+    healthcheck:
+      # A imagem não tem curl/wget: usamos o /dev/tcp do bash na Control API (porta 9090, só interna)
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9090 && printf 'GET /v1/healthcheck HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 10s
+    restart: unless-stopped
+
+  valkey:
+    # Contadores compartilhados do limit-count com policy "redis" (o mesmo INCR + EXPIRE do valkey-lab)
+    image: valkey/valkey:9.2.2-alpine
+    container_name: apisix-lab-valkey
+    # Sem persistência: contadores de rate limit são efêmeros por natureza. Sem senha (APENAS PARA ESTUDO).
+    command: ["valkey-server", "--save", "", "--appendonly", "no"]
+    environment:
+      TZ: America/Cuiaba
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  opa:
+    # Variante -debug: tem busybox (sh, wget) para "docker exec apisix-lab-opa wget -qO- ...".
+    # A política lab-gateway é enviada pelo backend (PUT /v1/policies/lab-gateway) no preparar.
+    image: openpolicyagent/opa:1.23.2-debug
+    container_name: apisix-lab-opa
+    command:
+      - run
+      - --server
+      - --addr=:8181
+      # Qualquer um na rede interna lê e troca políticas (APENAS PARA ESTUDO)
+      - --authentication=off
+      - --authorization=off
+      - --log-level=error
+    environment:
+      TZ: America/Cuiaba
+    healthcheck:
+      # "opa eval --fail" com http.send: sai com erro se /health não responder 200
+      test:
+        - CMD
+        - /opa
+        - eval
+        - --fail
+        - 'http.send({"method": "GET", "url": "http://127.0.0.1:8181/health", "timeout": "2s"}).status_code == 200'
+      interval: 5s
+      timeout: 5s
+      retries: 24
+    restart: unless-stopped
+
+  keycloak:
+    # Coadjuvante: modo dev (H2 em memória, sem volume). O realm "lab" é recriado pelo preparar.
+    image: quay.io/keycloak/keycloak:26.8.2
+    container_name: apisix-lab-keycloak
+    command: ["start-dev"]
+    environment:
+      # Mesma porta dentro e fora. Sem KC_HOSTNAME: o issuer acompanha o host da requisição. O backend e o
+      # APISIX usam http://keycloak:38401, então o "iss" dos tokens validados no gateway é sempre esse.
+      KC_HTTP_PORT: "38401"
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_LOG_LEVEL: warn
+      JAVA_OPTS_KC_HEAP: "-Xms128m -Xmx512m"
+      TZ: America/Cuiaba
+    ports:
+      # Publicado só para o aluno abrir o console admin (o fluxo de login no navegador é assunto do lab 01)
+      - "127.0.0.1:38401:38401"
+    healthcheck:
+      # A imagem não tem curl/wget: /dev/tcp do bash na interface de gerenciamento (9000)
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+    restart: unless-stopped
+
+  # Upstreams de exemplo. EXCEÇÃO DOCUMENTADA: traefik/whoami e go-httpbin são imagens mínimas sem
+  # shell (scratch/distroless), então não há como rodar um healthcheck dentro delas. Quem verifica é o
+  # próprio APISIX (health check ativo, módulo 3) e o backend (badge DEGRADADO).
+  whoami-v1:
+    image: traefik/whoami:v1.12.0
+    container_name: apisix-lab-whoami-v1
+    # --name aparece na linha "Name:" da resposta: é assim que o lab conta quantas requisições foram a cada nó
+    command: ["--name", "v1"]
+    restart: unless-stopped
+
+  whoami-v2:
+    image: traefik/whoami:v1.12.0
+    container_name: apisix-lab-whoami-v2
+    command: ["--name", "v2"]
+    restart: unless-stopped
+
+  httpbin:
+    # Ecoa cabeçalhos (/headers), atrasa (/delay/3), falha (/status/500), responde qualquer método (/anything)
+    image: mccutchen/go-httpbin:2.26.0
+    container_name: apisix-lab-httpbin
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    image: apisix-lab-backend:latest
+    container_name: apisix-lab-backend
+    environment:
+      APISIX_ADMIN_URL: http://apisix:39180
+      APISIX_GATEWAY_URL: http://apisix:39080
+      APISIX_CONTROL_URL: http://apisix:9090
+      APISIX_PROMETHEUS_URL: http://apisix:29091
+      # A mesma chave do apisix/config.yaml (APENAS PARA ESTUDO)
+      APISIX_ADMIN_KEY: lab-admin-key-estudo
+      ETCD_URL: http://etcd:2379
+      QUARKUS_REDIS_HOSTS: redis://valkey:6379
+      KEYCLOAK_URL: http://keycloak:38401
+      OPA_URL: http://opa:8181
+      # Como o APISIX chega ao backend (http-logger e proxy-mirror)
+      LAB_RECEPTOR_URL_INTERNA: http://backend:28480
+      JAVA_OPTS: "-Xms64m -Xmx256m -Djava.util.logging.manager=org.jboss.logmanager.LogManager"
+      TZ: America/Cuiaba
+    ports:
+      - "127.0.0.1:28480:28480"
+    depends_on:
+      apisix:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+      opa:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      # Sem healthcheck (imagens sem shell): basta terem iniciado
+      whoami-v1:
+        condition: service_started
+      whoami-v2:
+        condition: service_started
+      httpbin:
+        condition: service_started
+    healthcheck:
+      # A imagem JRE não tem curl/wget: usamos o /dev/tcp do bash para chamar o health check.
+      # Fica UP quando o APISIX responde e o preparar da subida terminou.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/28480 && printf 'GET /q/health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 36
+      start_period: 20s
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    image: apisix-lab-frontend:latest
+    container_name: apisix-lab-frontend
+    ports:
+      - "127.0.0.1:24600:24600"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  etcd-dados:
