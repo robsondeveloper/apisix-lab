@@ -1,0 +1,76 @@
+// Tokens do APISIX Lab.
+// Paleta de "brasa": fundo de papel quente e marca coral, de um gateway que fica na borda, por onde
+// todo o tráfego passa. Cada área do lab (sistema, rotas, upstreams, plugins, limites, autenticação, OPA,
+// tráfego, resiliência, métricas e API) tem uma "cor de tipo" usada de forma consistente: navegação,
+// cabeçalhos, etiquetas e destaques. Todas têm contraste ≥ 4,5:1 sobre branco, sobre o fundo, sobre
+// --superficie-2 e sobre o próprio tom claro (color-mix até 18% com branco) que tags, badges e chips usam
+// (WCAG AA), conferido por script antes de entrar aqui (README, seção Frontend).
+:root {
+  --bg: #f4f2ef;
+  --superficie: #ffffff;
+  --superficie-2: #e9e5e0;
+  --tinta: #1c1714;
+  --tinta-2: #433c37;
+  --tinta-3: #5b5550;
+  --linha: #d9d3cc;
+  --linha-forte: #aaa29a;
+
+  --ok: #05603b;
+  --ok-fundo: #e2f3e9;
+  --perigo: #b42318;
+  --perigo-fundo: #fdebe9;
+  --alerta: #8a4b00;
+  --alerta-fundo: #fff2d9;
+
+  // Cor da marca (coral de brasa): usada só sobre fundo escuro.
+  --marca: #ff8f73;
+
+  --t-sistema: #3d4450;
+  --t-rota: #1e4fa8;
+  --t-upstream: #0c665a;
+  --t-plugin: #6a2fc4;
+  --t-limite: #a3271f;
+  --t-auth: #86480a;
+  --t-opa: #2a6625;
+  --t-trafego: #9a3a0c;
+  --t-resiliencia: #9d1745;
+  --t-metrica: #3f3fbf;
+  --t-api: #94199e;
+  --cor-tipo: var(--t-sistema);
+
+  --term-fundo: #1c1714;
+  --term-fundo-2: #241e1a;
+  --term-linha: #3a312b;
+  --term-tinta: #e8e1da;
+  --term-fraca: #a09890;
+  --term-prompt: #ff8f73;
+  --term-control: #ffb38a;
+  --term-gateway: #7fd8c4;
+  --term-etcd: #9cc7ff;
+  --term-valkey: #ff9e9e;
+  --term-keycloak: #c9b2ff;
+  --term-opa: #b5e48c;
+  --term-prometheus: #f5c76a;
+  --term-evento: #ff9ecd;
+  --term-ok: #63d996;
+  --term-media: #f5b74f;
+  --term-lenta: #ff8a94;
+
+  --fonte-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
+  --fonte-texto: 'Instrument Sans Variable', 'Segoe UI', system-ui, sans-serif;
+  --fonte-mono:
+    'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --raio: 6px;
+  --raio-grande: 10px;
+  --sombra: 0 1px 2px rgb(28 23 20 / 6%), 0 4px 14px rgb(28 23 20 / 5%);
+  --largura-nav: 276px;
+}
+
+$tipos: sistema, rota, upstream, plugin, limite, auth, opa, trafego, resiliencia, metrica, api;
+
+@each $tipo in $tipos {
+  [data-tipo='#{$tipo}'] {
+    --cor-tipo: var(--t-#{$tipo});
+  }
+}

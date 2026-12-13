@@ -1,0 +1,123 @@
+<app-pagina-cabecalho tipo="api" caminho="/v1/console" titulo="Console">
+  <p>
+    Chamada livre à <strong>Admin API</strong> ou ao <strong>gateway</strong>, pelo backend. Leitura de tudo; escrita só
+    em rotas, serviços, upstreams, consumers, consumer groups, plugin configs e global rules com id <code>lab-*</code> ou
+    <code>teste-*</code>. As credenciais nas respostas vêm mascaradas.
+  </p>
+</app-pagina-cabecalho>
+
+<div class="grade-pagina">
+  <div class="lab">
+    <div class="callout">
+      <strong>Experimente</strong>
+      <ol>
+        <li>Crie a rota <code>teste-eco</code>, use-a pelo gateway e apague: o ciclo inteiro em três chamadas.</li>
+        <li>Tente gravar a rota <code>producao</code>: o console recusa antes de chegar ao APISIX.</li>
+        <li>Mande um JSON com campo errado (<code>"urii"</code>): a Admin API responde 400 com o erro do schema.</li>
+      </ol>
+      <p class="observe">
+        <strong>Observe:</strong> a Admin API valida tudo contra o JSON Schema antes de gravar no etcd: configuração inválida
+        nunca chega aos workers.
+      </p>
+    </div>
+
+    <section class="painel" aria-labelledby="titulo-console">
+      <div class="painel__topo">
+        <h2 class="painel__titulo" id="titulo-console">Requisição</h2>
+      </div>
+      <div class="acoes" role="group" aria-label="Exemplos">
+        @for (e of exemplos; track e.rotulo) {
+          <button type="button" class="botao botao--mini" (click)="usar(e)">{{ e.rotulo }}</button>
+        }
+      </div>
+      <div class="formulario acoes--rodape">
+        <fieldset class="campo">
+          <legend>Destino</legend>
+          <div class="acoes">
+            <label class="campo-check">
+              <input type="radio" name="destino" value="ADMIN" [checked]="destino() === 'ADMIN'" (change)="trocarDestino('ADMIN')" />
+              Admin API
+            </label>
+            <label class="campo-check">
+              <input type="radio" name="destino" value="GATEWAY" [checked]="destino() === 'GATEWAY'" (change)="trocarDestino('GATEWAY')" />
+              Gateway
+            </label>
+          </div>
+        </fieldset>
+        <label class="campo">
+          <span>Método</span>
+          <select [value]="metodo()" (change)="metodo.set(valorDe($event))">
+            @for (m of metodos; track m) {
+              <option [value]="m" [selected]="m === metodo()">{{ m }}</option>
+            }
+          </select>
+        </label>
+        <label class="campo campo--largo">
+          <span>Caminho</span>
+          <input type="text" class="mono" [value]="caminho()" (input)="caminho.set(valorDe($event))" (keydown.enter)="enviar()" />
+        </label>
+      </div>
+      @if (metodo() !== 'GET' && metodo() !== 'DELETE') {
+        <label class="campo">
+          <span>Corpo (JSON)</span>
+          <textarea class="textarea-mono" rows="8" spellcheck="false" [value]="corpo()" (input)="corpo.set(valorDe($event))"></textarea>
+        </label>
+      }
+      <div class="acoes acoes--rodape">
+        <button type="button" class="botao botao--primario" (click)="enviar()" [disabled]="ocupado()">
+          {{ ocupado() ? 'Enviando…' : 'Enviar' }}
+        </button>
+      </div>
+
+      <div class="mensagens" aria-live="polite">
+        @if (erro(); as mensagem) {
+          <p class="erro-msg" role="alert">{{ mensagem }}</p>
+        }
+      </div>
+
+      @if (resposta(); as r) {
+        <div class="resultado" aria-live="polite">
+          <span class="resultado__rotulo">
+            Resposta <span class="status-http" [attr.data-faixa]="faixaStatus(r.status)">{{ r.status }}</span>
+            <span class="fraco">{{ formatarDuracao(r.duracaoMs) }}</span>
+          </span>
+          @if (entradas(r.cabecalhos).length) {
+            <dl class="pares">
+              @for (c of entradas(r.cabecalhos); track c[0]) {
+                <dt><code>{{ c[0] }}</code></dt>
+                <dd><code>{{ c[1] }}</code></dd>
+              }
+            </dl>
+          }
+          <pre class="bloco-codigo" tabindex="0">{{ corpoLegivel(r.corpo) }}</pre>
+        </div>
+      }
+    </section>
+  </div>
+
+  <aside class="conceito" aria-labelledby="conceito-console">
+    <h2 id="conceito-console">Conceito</h2>
+
+    <h3>A Admin API</h3>
+    <ul>
+      <li><code>/apisix/admin/&lt;tipo&gt;/&lt;id&gt;</code>: GET, PUT (troca), PATCH (merge), DELETE.</li>
+      <li>Tipos: routes, services, upstreams, consumers, consumer_groups, plugin_configs, global_rules, ssls, secrets…</li>
+      <li><code>/apisix/admin/plugins/list</code> e <code>/apisix/admin/plugins/&lt;nome&gt;</code>: plugins e schemas.</li>
+      <li>Respostas v3: <code>&#123;key, value, createdIndex, modifiedIndex&#125;</code>; listas em <code>&#123;total, list&#125;</code>.</li>
+    </ul>
+
+    <h3>Configuração como código</h3>
+    <p>
+      Clicar em console não escala. Em produção, a configuração vive em YAML versionado e uma ferramenta
+      (<code>adc</code>, o Ingress Controller no Kubernetes, ou o modo standalone) a sincroniza com o gateway.
+    </p>
+
+    <app-tabela-endpoints [endpoints]="endpoints" />
+
+    <div class="callout callout--cuidado">
+      <strong>Cuidado</strong>
+      A Admin API é a chave do reino: quem a alcança redireciona qualquer rota, desliga autenticação e lê credenciais.
+      Admin key forte, rede restrita (<code>allow_admin</code>) e, se possível, Admin API desligada nos nós de dados.
+    </div>
+  </aside>
+</div>

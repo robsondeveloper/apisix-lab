@@ -1,0 +1,169 @@
+<app-pagina-cabecalho tipo="plugin" caminho="/plugins/* → httpbin" titulo="Plugins e transformação">
+  <p>
+    Um <strong>plugin</strong> é um pedaço de Lua que roda numa fase do ciclo da requisição. Aqui, a rota
+    <code>lab-plugins</code> (<code>/plugins/*</code> → httpbin) ajusta a requisição antes de ela chegar ao upstream e a
+    resposta antes de ela voltar ao cliente, sem tocar no serviço. O httpbin <code>/headers</code> devolve os cabeçalhos
+    que recebeu: é o espelho perfeito.
+  </p>
+</app-pagina-cabecalho>
+
+<div class="grade-pagina">
+  <div class="lab">
+    <div class="callout">
+      <strong>Experimente</strong>
+      <ol>
+        <li>Mande <code>X-Loja: lab</code> ao upstream (<code>proxy-rewrite</code>) e confira no corpo do <code>/plugins/headers</code>.</li>
+        <li>Reescreva a resposta com <code>X-Gateway: rota</code> (<code>response-rewrite</code>) e veja o cabeçalho voltar.</li>
+        <li>Ligue a global rule com <code>X-Gateway: global</code>: em <code>/whoami/</code> aparece <code>global</code>; em <code>/plugins/</code>, a rota vence.</li>
+        <li>Use só o plugin config <code>lab-padrao</code> (desmarque os cabeçalhos) e veja o <code>X-Plugin-Config</code>.</li>
+      </ol>
+      <p class="observe">
+        <strong>Observe:</strong> a ordem de execução é determinística (fase, depois prioridade), não a ordem de cadastro. A
+        tabela do Conceito mostra as fases.
+      </p>
+    </div>
+
+    <section class="painel" aria-labelledby="titulo-rota-plugins">
+      <div class="painel__topo">
+        <h2 class="painel__titulo" id="titulo-rota-plugins">Plugins da rota lab-plugins</h2>
+      </div>
+      <div class="formulario">
+        <label class="campo-check campo--largo">
+          <input type="checkbox" [checked]="form().upstreamAtivo" (change)="campo('upstreamAtivo', marcadoDe($event))" />
+          proxy-rewrite: cabeçalho enviado ao upstream
+        </label>
+        <label class="campo">
+          <span>Nome</span>
+          <input type="text" class="mono" [value]="form().upstreamNome" (input)="campo('upstreamNome', valorDe($event))" [disabled]="!form().upstreamAtivo" />
+        </label>
+        <label class="campo">
+          <span>Valor</span>
+          <input type="text" class="mono" [value]="form().upstreamValor" (input)="campo('upstreamValor', valorDe($event))" [disabled]="!form().upstreamAtivo" />
+        </label>
+        <label class="campo-check campo--largo">
+          <input type="checkbox" [checked]="form().respostaAtivo" (change)="campo('respostaAtivo', marcadoDe($event))" />
+          response-rewrite: cabeçalho na resposta
+        </label>
+        <label class="campo">
+          <span>Nome</span>
+          <input type="text" class="mono" [value]="form().respostaNome" (input)="campo('respostaNome', valorDe($event))" [disabled]="!form().respostaAtivo" />
+        </label>
+        <label class="campo">
+          <span>Valor</span>
+          <input type="text" class="mono" [value]="form().respostaValor" (input)="campo('respostaValor', valorDe($event))" [disabled]="!form().respostaAtivo" />
+        </label>
+        <label class="campo-check">
+          <input type="checkbox" [checked]="form().cors" (change)="campo('cors', marcadoDe($event))" />
+          cors (Access-Control-Allow-*)
+        </label>
+        <label class="campo-check">
+          <input type="checkbox" [checked]="form().usarPluginConfig" (change)="campo('usarPluginConfig', marcadoDe($event))" />
+          usar o plugin config lab-padrao
+        </label>
+      </div>
+      <div class="acoes acoes--rodape">
+        <button type="button" class="botao botao--primario" (click)="aplicar()" [disabled]="ocupado()">Aplicar na rota</button>
+        <button type="button" class="botao" (click)="testar('/plugins/headers')" [disabled]="ocupado()">GET /plugins/headers</button>
+        <button type="button" class="botao" (click)="testar('/whoami/')" [disabled]="ocupado()">GET /whoami/</button>
+      </div>
+
+      <div class="formulario acoes--rodape">
+        <label class="campo">
+          <span>Valor do X-Gateway na global rule</span>
+          <input type="text" [value]="valorGlobal()" (input)="valorGlobal.set(valorDe($event))" />
+        </label>
+        <div class="acoes">
+          <button type="button" class="botao" (click)="global(true)" [disabled]="ocupado()">Ligar a global rule</button>
+          <button type="button" class="botao botao--fantasma" (click)="global(false)" [disabled]="ocupado()">Desligar</button>
+        </div>
+      </div>
+
+      <div class="mensagens" aria-live="polite">
+        @if (erro(); as mensagem) {
+          <p class="erro-msg" role="alert">{{ mensagem }}</p>
+        }
+        @if (aviso(); as mensagem) {
+          <p class="ok-msg">{{ mensagem }}</p>
+        }
+      </div>
+      <div aria-live="polite">
+        @if (resposta(); as r) {
+          <app-resposta-gateway [resposta]="r" />
+        }
+      </div>
+
+      @if (estado(); as e) {
+        <div class="grade-2">
+          <app-visor-json [valor]="e.rota" rotulo="plugins da rota" [aberto]="true" />
+          <app-visor-json [valor]="e.globalRule ?? 'nenhuma'" rotulo="global rule lab-plugins-global" [aberto]="true" />
+        </div>
+        <app-visor-json [valor]="e.pluginConfig" rotulo="plugin config lab-padrao" />
+      }
+    </section>
+
+    <section class="painel" aria-labelledby="titulo-schema">
+      <div class="painel__topo">
+        <h2 class="painel__titulo" id="titulo-schema">Plugins disponíveis e schema</h2>
+        <span class="painel__nota">{{ estado()?.disponiveis?.length ?? 0 }} nesta versão</span>
+      </div>
+      <div class="acoes">
+        <label class="campo">
+          <span>Plugin</span>
+          <input type="text" class="mono" list="lista-plugins" [value]="nomeSchema()" (input)="nomeSchema.set(valorDe($event))" (keydown.enter)="verSchema()" />
+        </label>
+        <datalist id="lista-plugins">
+          @for (p of estado()?.disponiveis ?? []; track p) {
+            <option [value]="p"></option>
+          }
+        </datalist>
+        <button type="button" class="botao" (click)="verSchema()" [disabled]="ocupado()">Ver o schema</button>
+      </div>
+      @if (schema(); as s) {
+        <app-visor-json [valor]="s" [rotulo]="'schema de ' + nomeSchema()" [aberto]="true" />
+      }
+    </section>
+  </div>
+
+  <aside class="conceito" aria-labelledby="conceito-plugins">
+    <h2 id="conceito-plugins">Conceito</h2>
+
+    <h3>Fases e prioridades</h3>
+    <p>
+      Cada plugin declara em que fases roda e uma <strong>prioridade</strong>; dentro da fase, maior prioridade roda
+      primeiro. Por isso a autenticação (rewrite) acontece antes do limite (access), seja qual for a ordem no JSON.
+    </p>
+    <div class="rolagem-x" tabindex="0" role="region" aria-label="Tabela: fases e prioridades dos plugins">
+      <table class="tabela tabela--compacta">
+        <thead>
+          <tr>
+            <th scope="col">Fase</th>
+            <th scope="col">Exemplos (prioridade)</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (f of fases; track f.fase) {
+            <tr>
+              <td><code>{{ f.fase }}</code></td>
+              <td>{{ f.plugins }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Onde um plugin pode ficar</h3>
+    <p>
+      Rota, serviço, consumer, consumer group, plugin config e global rule. Quando o mesmo plugin aparece em mais de um
+      lugar, vale o mais específico: consumer &gt; rota &gt; plugin config &gt; serviço. A global rule roda à parte,
+      antes, e a rota sobrescreve o que ela definiu no mesmo cabeçalho.
+    </p>
+
+    <app-tabela-endpoints [endpoints]="endpoints" />
+
+    <div class="callout callout--cuidado">
+      <strong>Cuidado</strong>
+      A lista <code>plugins:</code> do <code>config.yaml</code> <strong>substitui</strong> a padrão: declarar só os que você
+      lembrou desliga todos os outros. O lab não a declara.
+    </div>
+  </aside>
+</div>

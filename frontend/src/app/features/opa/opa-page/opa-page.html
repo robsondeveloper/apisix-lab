@@ -1,0 +1,167 @@
+<app-pagina-cabecalho tipo="opa" caminho="/opa/* · openid-connect + opa" titulo="Autorização com OPA">
+  <p>
+    A rota <code>lab-opa</code> (<code>/opa/*</code> → httpbin <code>/anything/*</code>) junta dois plugins: o
+    <code>openid-connect</code> valida o token do Keycloak e o <code>opa</code> pergunta ao Open Policy Agent se aquela
+    pessoa pode fazer aquele método. É a mesma política de papéis do opa-lab, agora aplicada antes de a requisição chegar
+    ao serviço.
+  </p>
+</app-pagina-cabecalho>
+
+<div class="grade-pagina">
+  <div class="lab">
+    <div class="callout">
+      <strong>Experimente</strong>
+      <ol>
+        <li>Carla (cliente) faz <code>DELETE /opa/pedidos/1</code>: 403, com o motivo escrito pela política.</li>
+        <li>Teste todas as combinações e confira a matriz pessoa × método.</li>
+        <li>Libere <code>DELETE</code> para o vendedor, grave e teste o Bruno de novo: 200, sem tocar no APISIX.</li>
+        <li>Veja o <code>input</code> que o plugin manda: método, caminho, cabeçalhos e a rota inteira.</li>
+      </ol>
+      <p class="observe">
+        <strong>Observe:</strong> o upstream recebe <code>X-Usuario</code> e <code>X-Papeis</code> da própria decisão: o
+        serviço sabe quem chamou sem decodificar o token.
+      </p>
+    </div>
+
+    <section class="painel" aria-labelledby="titulo-teste-opa">
+      <div class="painel__topo">
+        <h2 class="painel__titulo" id="titulo-teste-opa">Requisição com o token de uma persona</h2>
+      </div>
+      <div class="formulario">
+        <label class="campo">
+          <span>Persona</span>
+          <select [value]="pedido().usuario" (change)="campo('usuario', valorDe($event))">
+            @for (p of personas; track p.usuario) {
+              <option [value]="p.usuario" [selected]="p.usuario === pedido().usuario">{{ p.usuario }} ({{ p.papel }})</option>
+            }
+          </select>
+        </label>
+        <label class="campo campo--curto">
+          <span>Método</span>
+          <select [value]="pedido().metodo" (change)="campo('metodo', valorDe($event))">
+            @for (m of metodos; track m) {
+              <option [value]="m" [selected]="m === pedido().metodo">{{ m }}</option>
+            }
+          </select>
+        </label>
+        <label class="campo">
+          <span>Caminho</span>
+          <input type="text" class="mono" [value]="pedido().caminho" (input)="campo('caminho', valorDe($event))" />
+        </label>
+      </div>
+      <div class="acoes acoes--rodape">
+        <button type="button" class="botao botao--primario" (click)="testar()" [disabled]="ocupado()">Enviar</button>
+        <button type="button" class="botao" (click)="testarTodos()" [disabled]="ocupado()">Testar as 12 combinações</button>
+      </div>
+      <div class="mensagens" aria-live="polite">
+        @if (erro(); as mensagem) {
+          <p class="erro-msg" role="alert">{{ mensagem }}</p>
+        }
+        @if (aviso(); as mensagem) {
+          <p class="ok-msg">{{ mensagem }}</p>
+        }
+      </div>
+
+      <div aria-live="polite">
+        @if (teste(); as t) {
+          <div class="resultado">
+            <span class="resultado__rotulo">Decisão do OPA</span>
+            <p>
+              <span class="badge" [class.badge--ok]="t.decisao.allow" [class.badge--perigo]="!t.decisao.allow">
+                {{ t.decisao.allow ? 'allow' : 'deny' }}
+              </span>
+              @if (t.decisao.reason) {
+                {{ t.decisao.reason }}
+              }
+            </p>
+          </div>
+          <app-resposta-gateway [resposta]="t.gateway" rotulo="Pelo gateway" />
+          <app-visor-json [valor]="t.input" rotulo="input enviado ao OPA (o token aparece mascarado)" />
+        }
+      </div>
+
+      @if (matriz().length) {
+        <div class="rolagem-x" tabindex="0" role="region" aria-label="Tabela: matriz pessoa × método">
+          <table class="tabela tabela--compacta">
+            <caption>Status em /opa/pedidos/1</caption>
+            <thead>
+              <tr>
+                <th scope="col">Persona</th>
+                @for (m of metodos; track m) {
+                  <th scope="col">{{ m }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of personas; track p.usuario) {
+                <tr>
+                  <th scope="row">{{ p.usuario }} <span class="fraco">({{ p.papel }})</span></th>
+                  @for (m of metodos; track m) {
+                    <td>
+                      <span class="status-http" [attr.data-faixa]="celula(p.usuario, m) === 200 ? 'ok' : 'negado'">
+                        {{ celula(p.usuario, m) ?? '—' }}
+                      </span>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <section class="painel" aria-labelledby="titulo-politica">
+      <div class="painel__topo">
+        <h2 class="painel__titulo" id="titulo-politica">Política lab-gateway (Rego)</h2>
+        @if (alterada()) {
+          <span class="badge badge--alerta">alterada, não gravada</span>
+        }
+      </div>
+      <label class="campo campo--largo">
+        <span class="sr-only">Texto da política</span>
+        <textarea class="mono" rows="18" spellcheck="false" [value]="rego()" (input)="rego.set(valorDe($event))"></textarea>
+      </label>
+      <div class="acoes acoes--rodape">
+        <button type="button" class="botao botao--primario" (click)="gravar()" [disabled]="ocupado() || !alterada()">Gravar no OPA</button>
+        <button type="button" class="botao" (click)="liberarVendedor()">Liberar DELETE para o vendedor</button>
+        <button type="button" class="botao botao--fantasma" (click)="restaurar()" [disabled]="ocupado()">Restaurar a original</button>
+      </div>
+      @if (estado(); as e) {
+        <app-visor-json [valor]="e.rota" rotulo="plugins da rota lab-opa" />
+      }
+    </section>
+  </div>
+
+  <aside class="conceito" aria-labelledby="conceito-opa">
+    <h2 id="conceito-opa">Conceito</h2>
+
+    <h3>Autenticar × autorizar</h3>
+    <p>
+      O <code>openid-connect</code> responde <em>quem é</em> (e recusa token inválido com 401). O <code>opa</code> responde
+      <em>o que pode</em> (e recusa com 403). A ordem é garantida pelas prioridades: 2599 antes de 2001.
+    </p>
+
+    <h3>O contrato do plugin</h3>
+    <p>
+      O APISIX manda <code>input.request</code> (método, caminho, cabeçalhos, query), <code>input.var</code> e, com
+      <code>with_route</code>, a rota. A política devolve <code>allow</code> e, opcionalmente, <code>status_code</code>,
+      <code>reason</code> (corpo da recusa) e <code>headers</code> (na recusa vão ao cliente; na permissão, os listados em
+      <code>send_headers_upstream</code> vão ao upstream).
+    </p>
+
+    <h3>Borda ou serviço?</h3>
+    <p>
+      Na borda cabem regras grossas: papel × método × caminho. Regras que dependem do dado ("só o dono do pedido") pedem o
+      dado, que o gateway não tem: ficam no serviço (opa-lab) ou num sistema como o OpenFGA.
+    </p>
+
+    <app-tabela-endpoints [endpoints]="endpoints" />
+
+    <div class="callout callout--cuidado">
+      <strong>Cuidado</strong>
+      Se o OPA cair, o plugin recusa tudo (fail-closed) e cada requisição paga uma ida ao OPA. Em produção, rode o OPA ao
+      lado do gateway (sidecar) e acompanhe a latência da decisão.
+    </div>
+  </aside>
+</div>

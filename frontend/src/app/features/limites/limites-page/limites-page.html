@@ -1,0 +1,215 @@
+<app-pagina-cabecalho tipo="limite" caminho="/limites/* · limit-count" titulo="Rate limiting">
+  <p>
+    A rota <code>lab-limites</code> (<code>/limites/*</code> → whoami-v1) protege o upstream de excesso de requisições.
+    Três plugins, três ideias: <code>limit-count</code> conta por janela, <code>limit-req</code> nivela a taxa e
+    <code>limit-conn</code> limita conexões simultâneas. A chave aqui é o IP de origem (o backend, que dispara as rajadas).
+  </p>
+</app-pagina-cabecalho>
+
+<div class="grade-pagina">
+  <div class="lab">
+    <div class="callout">
+      <strong>Experimente</strong>
+      <ol>
+        <li><code>limit-count</code> local, 5 por minuto: dispare 10 e veja <code>X-RateLimit-Remaining</code> cair até o 429.</li>
+        <li>Troque a política para <code>redis</code>, dispare e encontre o contador no Valkey (valor e TTL).</li>
+        <li>Compare com o módulo <em>Rate limit</em> do valkey-lab (<code>INCR</code> + <code>EXPIRE NX</code>): é a mesma ideia.</li>
+        <li><code>limit-req</code> com taxa 1 e burst 2, em paralelo: duas esperam 1 e 2 s, as outras recebem 429.</li>
+      </ol>
+      <p class="observe">
+        <strong>Observe:</strong> com <code>local</code>, cada instância do APISIX conta sozinha (três instâncias = três vezes
+        o limite). Com <code>redis</code>, o limite vale para o cluster inteiro.
+      </p>
+    </div>
+
+    <section class="painel" aria-labelledby="titulo-limite">
+      <div class="painel__topo">
+        <h2 class="painel__titulo" id="titulo-limite">Plugin de limite</h2>
+        <span class="painel__nota">agora: {{ estado()?.plugin ?? 'nenhum' }}</span>
+      </div>
+      <div class="formulario">
+        <label class="campo">
+          <span>Plugin</span>
+          <select [value]="form().plugin" (change)="campo('plugin', pluginDe($event))">
+            <option value="limit-count" [selected]="form().plugin === 'limit-count'">limit-count (janela fixa)</option>
+            <option value="limit-req" [selected]="form().plugin === 'limit-req'">limit-req (leaky bucket)</option>
+            <option value="limit-conn" [selected]="form().plugin === 'limit-conn'">limit-conn (conexões)</option>
+          </select>
+        </label>
+        @switch (form().plugin) {
+          @case ('limit-count') {
+            <fieldset class="campo">
+              <legend>Política</legend>
+              <div class="acoes">
+                <label class="campo-check">
+                  <input type="radio" name="politica" [checked]="form().politica === 'local'" (change)="campo('politica', 'local')" />
+                  local
+                </label>
+                <label class="campo-check">
+                  <input type="radio" name="politica" [checked]="form().politica === 'redis'" (change)="campo('politica', 'redis')" />
+                  redis (Valkey)
+                </label>
+              </div>
+            </fieldset>
+            <label class="campo campo--curto">
+              <span>Requisições</span>
+              <input type="number" min="1" max="1000" [value]="form().quantidade" (input)="campo('quantidade', numeroDe($event, 5))" />
+            </label>
+            <label class="campo campo--curto">
+              <span>Janela (s)</span>
+              <input type="number" min="1" max="3600" [value]="form().janelaSegundos" (input)="campo('janelaSegundos', numeroDe($event, 60))" />
+            </label>
+          }
+          @case ('limit-req') {
+            <label class="campo campo--curto">
+              <span>Taxa (req/s)</span>
+              <input type="number" min="1" max="100" [value]="form().taxa" (input)="campo('taxa', numeroDe($event, 1))" />
+            </label>
+            <label class="campo campo--curto">
+              <span>Burst</span>
+              <input type="number" min="0" max="100" [value]="form().burst" (input)="campo('burst', numeroDe($event, 2))" />
+            </label>
+          }
+          @case ('limit-conn') {
+            <label class="campo campo--curto">
+              <span>Conexões</span>
+              <input type="number" min="1" max="100" [value]="form().conexoes" (input)="campo('conexoes', numeroDe($event, 2))" />
+            </label>
+          }
+        }
+      </div>
+      <div class="acoes acoes--rodape">
+        <button type="button" class="botao botao--primario" (click)="aplicar()" [disabled]="ocupado()">Aplicar</button>
+      </div>
+      <div class="mensagens" aria-live="polite">
+        @if (erro(); as mensagem) {
+          <p class="erro-msg" role="alert">{{ mensagem }}</p>
+        }
+        @if (aviso(); as mensagem) {
+          <p class="ok-msg">{{ mensagem }}</p>
+        }
+      </div>
+      @if (estado(); as e) {
+        <app-visor-json [valor]="e.configuracao" [rotulo]="'configuração do ' + (e.plugin ?? 'plugin')" />
+      }
+    </section>
+
+    <section class="painel" aria-labelledby="titulo-rajada-limite">
+      <div class="painel__topo">
+        <h2 class="painel__titulo" id="titulo-rajada-limite">Rajada</h2>
+      </div>
+      <div class="acoes">
+        <label class="campo campo--curto">
+          <span>Quantas</span>
+          <input type="number" min="1" max="100" [value]="quantidadeRajada()" (input)="quantidadeRajada.set(numeroDe($event, 10))" />
+        </label>
+        <label class="campo-check">
+          <input type="checkbox" [checked]="concorrentes()" (change)="concorrentes.set(marcadoDe($event))" />
+          simultâneas
+        </label>
+        <button type="button" class="botao botao--primario" (click)="disparar()" [disabled]="ocupado()">Disparar</button>
+      </div>
+      <div aria-live="polite">
+        @if (rajada(); as r) {
+          <app-rajada-resumo [rajada]="r" rotulo="Resultado" />
+          <div class="rolagem-x" tabindex="0" role="region" aria-label="Tabela: Rajada">
+            <table class="tabela tabela--compacta">
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Tempo</th>
+                  <th scope="col">X-RateLimit-Limit</th>
+                  <th scope="col">X-RateLimit-Remaining</th>
+                  <th scope="col">X-RateLimit-Reset</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (resposta of r.respostas; track $index) {
+                  <tr>
+                    <td>{{ $index + 1 }}</td>
+                    <td><span class="status-http" [attr.data-faixa]="faixaStatus(resposta.status)">{{ resposta.status }}</span></td>
+                    <td>{{ formatarDuracao(resposta.duracaoMs) }}</td>
+                    <td class="mono">{{ resposta.cabecalhos['x-ratelimit-limit'] ?? '—' }}</td>
+                    <td class="mono">{{ resposta.cabecalhos['x-ratelimit-remaining'] ?? '—' }}</td>
+                    <td class="mono">{{ resposta.cabecalhos['x-ratelimit-reset'] ?? '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="painel" aria-labelledby="titulo-valkey">
+      <div class="painel__topo">
+        <h2 class="painel__titulo" id="titulo-valkey">Contadores no Valkey</h2>
+        <button type="button" class="botao botao--mini" (click)="lerValkey()" [disabled]="ocupado()">Ler agora</button>
+      </div>
+      @if (chaves(); as lista) {
+        @if (lista.length) {
+          <div class="rolagem-x" tabindex="0" role="region" aria-label="Tabela: Contadores no Valkey">
+            <table class="tabela tabela--compacta">
+              <thead>
+                <tr>
+                  <th scope="col">Chave</th>
+                  <th scope="col">Tipo</th>
+                  <th scope="col">Valor</th>
+                  <th scope="col">TTL</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of lista; track c.chave) {
+                  <tr>
+                    <td><code class="quebra">{{ c.chave }}</code></td>
+                    <td>{{ c.tipo }}</td>
+                    <td class="mono">{{ c.valor }}</td>
+                    <td>{{ c.ttlSegundos }} s</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="vazio">Nenhuma chave <code>plugin-limit-*</code>: com <code>local</code>, o contador fica na memória do APISIX.</p>
+        }
+      } @else {
+        <p class="vazio">Use a política <code>redis</code>, dispare e leia.</p>
+      }
+    </section>
+  </div>
+
+  <aside class="conceito" aria-labelledby="conceito-limites">
+    <h2 id="conceito-limites">Conceito</h2>
+
+    <h3>Janela fixa (limit-count)</h3>
+    <p>
+      Um contador por chave que zera a cada janela. Simples e barato; o defeito é a borda: 5 no último segundo de uma
+      janela e 5 no primeiro da próxima dão 10 em dois segundos. A chave pode ser o IP, o consumer, um cabeçalho ou uma
+      combinação (<code>key_type: var_combination</code>).
+    </p>
+
+    <h3>Leaky bucket (limit-req)</h3>
+    <p>
+      As requisições saem num ritmo constante (<code>rate</code>). O <code>burst</code> é a fila: quem cabe nela espera a
+      vez; quem não cabe recebe 429. Com <code>nodelay</code>, o burst passa sem esperar.
+    </p>
+
+    <h3>Local × redis</h3>
+    <p>
+      <code>local</code> guarda o contador num dicionário compartilhado do NGINX: rápido, mas por instância.
+      <code>redis</code> faz o <code>INCR</code> num Redis/Valkey (aqui, a chave
+      <code>plugin-limit-count:v1:/apisix/routes/lab-limites:…:IP</code>): o limite é do cluster, ao custo de uma ida ao
+      Valkey por requisição.
+    </p>
+
+    <app-tabela-endpoints [endpoints]="endpoints" />
+
+    <div class="callout callout--cuidado">
+      <strong>Cuidado</strong>
+      Atrás de outro proxy ou balanceador, <code>remote_addr</code> é o IP dele, não o do cliente: todos dividem o mesmo
+      limite. Configure <code>real-ip</code> (ou use o consumer como chave) antes de limitar por IP.
+    </div>
+  </aside>
+</div>

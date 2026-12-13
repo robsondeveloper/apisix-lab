@@ -1,0 +1,131 @@
+<app-pagina-cabecalho tipo="resiliencia" caminho="/resiliencia/* · api-breaker" titulo="Resiliência">
+  <p>
+    A rota <code>lab-resiliencia</code> (<code>/resiliencia/*</code> → httpbin) protege o cliente de um upstream lento ou
+    quebrado. O httpbin colabora: <code>/delay/3</code> demora 3 s e <code>/status/500</code> falha de propósito. Três
+    ferramentas: <strong>timeout</strong>, <strong>retries</strong> e <strong>circuit breaker</strong>.
+  </p>
+</app-pagina-cabecalho>
+
+<div class="grade-pagina">
+  <div class="lab">
+    <div class="callout">
+      <strong>Experimente</strong>
+      <ol>
+        <li>Timeout de 1 s e <code>/delay/3</code>: 504 em 1 s, sem esperar o upstream.</li>
+        <li>Retries 2 e de novo: <code>X-APISIX-Upstream-Status: 504, 504, 504</code> e 3 s no total (um nó só, a mesma tentativa repetida).</li>
+        <li>Seis respostas 500 com o disjuntor ligado: as 3 primeiras chegam do upstream, depois o APISIX responde 503 sozinho.</li>
+        <li>Espere o tempo de quebra e mande um <code>/status/200</code>: o circuito fecha.</li>
+      </ol>
+      <p class="observe">
+        <strong>Observe:</strong> retry sem limite multiplica a carga justamente no serviço que já está mal. O disjuntor faz
+        o contrário: para de mandar tráfego e dá tempo de o serviço se recuperar.
+      </p>
+    </div>
+
+    <section class="painel" aria-labelledby="titulo-resiliencia">
+      <div class="painel__topo">
+        <h2 class="painel__titulo" id="titulo-resiliencia">Proteções da rota</h2>
+      </div>
+      <div class="formulario">
+        <label class="campo campo--curto">
+          <span>Timeout (s)</span>
+          <input type="number" min="1" max="60" [value]="form().timeoutSegundos" (input)="campo('timeoutSegundos', numeroDe($event, 1))" />
+        </label>
+        <label class="campo campo--curto">
+          <span>Retries</span>
+          <input type="number" min="0" max="5" [value]="form().retries" (input)="campo('retries', numeroDe($event, 0))" />
+        </label>
+        <label class="campo-check campo--largo">
+          <input type="checkbox" [checked]="form().disjuntor" (change)="campo('disjuntor', marcadoDe($event))" />
+          Circuit breaker (api-breaker)
+        </label>
+        @if (form().disjuntor) {
+          <label class="campo campo--curto">
+            <span>Falhas para abrir</span>
+            <input type="number" min="1" max="20" [value]="form().falhas" (input)="campo('falhas', numeroDe($event, 3))" />
+          </label>
+          <label class="campo campo--curto">
+            <span>Quebra máxima (s)</span>
+            <input type="number" min="3" max="300" [value]="form().maxDisjuntorSegundos" (input)="campo('maxDisjuntorSegundos', numeroDe($event, 10))" />
+          </label>
+          <label class="campo campo--curto">
+            <span>Status com o circuito aberto</span>
+            <input type="number" min="200" max="599" [value]="form().codigoDisjuntor" (input)="campo('codigoDisjuntor', numeroDe($event, 503))" />
+          </label>
+        }
+      </div>
+      <div class="acoes acoes--rodape">
+        <button type="button" class="botao botao--primario" (click)="aplicar()" [disabled]="ocupado()">Aplicar</button>
+      </div>
+      <div class="mensagens" aria-live="polite">
+        @if (erro(); as mensagem) {
+          <p class="erro-msg" role="alert">{{ mensagem }}</p>
+        }
+        @if (aviso(); as mensagem) {
+          <p class="ok-msg">{{ mensagem }}</p>
+        }
+      </div>
+      @if (estado(); as e) {
+        <div class="grade-2">
+          <app-visor-json [valor]="e.rota" rotulo="rota (timeout e api-breaker)" />
+          <app-visor-json [valor]="e.upstream" rotulo="upstream lab-resiliencia (retries)" />
+        </div>
+      }
+    </section>
+
+    <section class="painel" aria-labelledby="titulo-provocar">
+      <div class="painel__topo">
+        <h2 class="painel__titulo" id="titulo-provocar">Provocar o upstream</h2>
+      </div>
+      <div class="acoes">
+        <button type="button" class="botao" (click)="lenta(3)" [disabled]="ocupado()">GET /resiliencia/delay/3</button>
+        <button type="button" class="botao" (click)="falhas()" [disabled]="ocupado()">6 × GET /resiliencia/status/500</button>
+        <button type="button" class="botao" (click)="saudavel()" [disabled]="ocupado()">GET /resiliencia/status/200</button>
+      </div>
+      @if (ocupado()) {
+        <p class="aviso-msg" aria-live="polite">Esperando o gateway…</p>
+      }
+      <div aria-live="polite">
+        @if (resposta(); as r) {
+          <app-resposta-gateway [resposta]="r" />
+        }
+        @if (rajada(); as r) {
+          <app-rajada-resumo [rajada]="r" rotulo="Sequência" />
+        }
+      </div>
+    </section>
+  </div>
+
+  <aside class="conceito" aria-labelledby="conceito-resiliencia">
+    <h2 id="conceito-resiliencia">Conceito</h2>
+
+    <h3>Timeout</h3>
+    <p>
+      Sem timeout, um upstream travado prende conexões do gateway e do cliente até o limite do NGINX (60 s). Com timeout,
+      o cliente recebe 504 rápido e pode tentar de novo ou desistir.
+    </p>
+
+    <h3>Retries</h3>
+    <p>
+      O APISIX tenta outro nó quando a conexão falha ou estoura o timeout (não em respostas 500, que são respostas
+      válidas). Com um nó só, tenta o mesmo de novo. Tempo total ≈ (retries + 1) × timeout, a não ser que
+      <code>retry_timeout</code> corte antes.
+    </p>
+
+    <h3>Circuit breaker</h3>
+    <p>
+      O <code>api-breaker</code> conta respostas ruins (<code>unhealthy.http_statuses</code>); ao chegar em
+      <code>failures</code>, abre o circuito e responde sozinho. Timeouts contam: um 504 logo antes da rajada de 500 abre
+      o circuito uma requisição mais cedo. O tempo de quebra começa em 2 s e dobra a cada nova
+      abertura, até <code>max_breaker_sec</code>. Um sucesso depois disso fecha o circuito.
+    </p>
+
+    <app-tabela-endpoints [endpoints]="endpoints" />
+
+    <div class="callout callout--cuidado">
+      <strong>Cuidado</strong>
+      Retry em <code>POST</code> pode duplicar efeitos (dois pedidos, duas cobranças). Só repita operações idempotentes, ou
+      use chaves de idempotência no serviço.
+    </div>
+  </aside>
+</div>
